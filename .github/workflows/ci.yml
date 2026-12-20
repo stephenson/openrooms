@@ -69,4 +69,4 @@ jobs:
         run: |
           Audio/scripts/build.sh
           codesign --verify --strict Audio/build/RoomAudio.driver
-          lipo -verify_arch arm64 x86_64 Audio/build/RoomAudio.driver/Contents/MacOS/RoomAudio
+          lipo Audio/build/RoomAudio.driver/Contents/MacOS/RoomAudio -verify_arch arm64 x86_64
