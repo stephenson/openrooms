@@ -4,6 +4,18 @@ The meeting stays on the employee’s Mac. The Pi displays the shared window or 
 
 **Disconnect in Rooms before leaving.** Turning off the TV does not end capture. In conference mode the camera and microphone transmit to the paired Mac for the session, even if the meeting app is muted or closed. Use the physical mute or camera shutter for privacy. The Pi rejects a second host and resets on disconnect or after eight seconds without a heartbeat. When sharing a screen, eight seconds without a video frame also ends the session and clears the TV. The Mac repeats still frames so a stationary slide stays visible. Screen-only mode opens neither capture device.
 
+## Download the installers
+
+Open a successful [GitHub Actions run](https://github.com/stephenson/phone-rooms/actions/workflows/ci.yml) and scroll to **Artifacts**. Sign in to GitHub with access to this private repository.
+
+- **PhoneRooms-Pi.tar.gz** includes the receiver, admin page, startup service and installer. On Raspberry Pi OS Desktop, run `tar -xzf PhoneRooms-Pi.tar.gz` in a new folder, then `./pi/install.sh` as the desktop user. The installer downloads system dependencies and creates the room credentials on the Pi.
+- **PhoneRooms-Mac** is the employee download. Unzip it, install the included GStreamer runtime, then `PhoneRooms.pkg`. Follow [Mac setup](mac/INSTALL.md) to enable the devices. The package contains the universal app, camera extension and audio driver. Keep the runtime available separately if you distribute just `PhoneRooms.pkg` from the Pi.
+- **PhoneRooms-Mac-Test** is for package inspection only. Regular pushes to main and pull requests produce this instead of the employee download. Test downloads expire after one day and signed Mac downloads after 14 days.
+
+To produce an employee download, complete [Apple signing setup](mac/README.md#github-signing-setup) once. Then select **Actions → CI → Run workflow**, choose `main` and check **Sign and notarize the Mac installer**. A failed signing step never publishes a test build as an employee installer.
+
+For local builds, run `./build.sh pi` on Linux or `./build.sh mac` on a Mac with the [build prerequisites](mac/README.md). Outputs go under `dist/`.
+
 ## Set up one receiver
 
 Use a Pi 5 (4 GB), active cooling, a dedicated 27 W supply, a 32 GB or larger microSD and micro-HDMI to HDMI. Select a USB webcam offering MJPEG at 1280×720, 30 fps and a full-duplex USB speakerphone with built-in echo cancellation. Use the speakerphone for both directions and mute the TV. Check the combined USB power draw and use a powered hub if needed.
