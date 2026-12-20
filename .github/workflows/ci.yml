@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  receiver:
+    name: Pi receiver tests
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 15
+    steps:
+      - name: Install receiver and test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git \
+            python3-aiohttp python3-ifaddr python3-numpy python3-pygame python3-qrcode python3-zeroconf \
+            python3-gst-1.0 gir1.2-gst-plugins-bad-1.0 gstreamer1.0-nice gstreamer1.0-libav \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
+            python3-pytest python3-pytest-asyncio python3-trustme python3-aiortc python3-av
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check installer and run synthetic meetings
+        run: |
+          sh -n pi/install.sh
+          /usr/bin/python3 -m pytest -q pi
+
+  mac:
+    name: Mac app, camera extension and audio driver
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen and GStreamer
+        run: |
+          brew install xcodegen
+          cd "$RUNNER_TEMP"
+          for pkg in gstreamer-1.0-{,devel-}1.28.10-universal.pkg; do
+            curl -fsSLO --retry 3 "https://gstreamer.freedesktop.org/data/pkg/osx/1.28.10/$pkg"
+          done
+          shasum -a 256 -c <<'SUMS'
+          aefcfc170d13fdefc88823bfd0705da5e6cf7d9e99fd4c6f97145777aa3a67b9  gstreamer-1.0-1.28.10-universal.pkg
+          1ba986f922cf2c939b4cf43492f683cb787c4aa8ef52b43b6239c6f6dc5c6a40  gstreamer-1.0-devel-1.28.10-universal.pkg
+          SUMS
+          for pkg in gstreamer-1.0-{,devel-}1.28.10-universal.pkg; do
+            sudo installer -pkg "$pkg" -target /
+          done
+      - name: Build app and camera extension without signing
+        run: |
+          xcodegen generate
+          xcodebuild -project PhoneRooms.xcodeproj -scheme PhoneRooms -configuration Release \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Build and verify universal audio driver
+        run: |
+          Audio/scripts/build.sh
+          codesign --verify --strict Audio/build/RoomAudio.driver
+          lipo -verify_arch arm64 x86_64 Audio/build/RoomAudio.driver/Contents/MacOS/RoomAudio
