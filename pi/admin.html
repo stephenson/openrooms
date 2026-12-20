@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room settings · Phone.inc</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#171b1d;font:15px/1.5 Inter,system-ui,sans-serif;--line:#e3e7e8}
+header{border-bottom:1px solid var(--line)}
+nav,main{max-width:900px;margin:auto;padding:0 24px}
+nav,footer,.row,.pair{display:flex;align-items:center;gap:12px}
+nav{height:72px}b{font-size:20px;letter-spacing:-.05em;font-weight:600}
+b:before{content:'';display:inline-block;border:5px solid #26ad49;border-radius:50%;width:13px;height:13px;vertical-align:-4px;margin-right:9px}
+nav span{color:#535f63;border-left:1px solid var(--line);padding-left:12px}
+nav button,footer button:last-child{margin-left:auto}
+h1,h2,p{margin:0}h1{font-size:34px;font-weight:550;letter-spacing:-.04em;overflow-wrap:anywhere;line-height:1.2}
+h2{font-size:18px;letter-spacing:-.025em;font-weight:600}
+p,small{color:#535f63;font-size:14px;margin-top:6px;display:block;overflow-wrap:anywhere}
+main{padding-block:40px}#login{max-width:340px;margin:10vh auto 0}#login label{margin:26px 0 18px}#login button{width:100%}
+section{padding:26px 0;display:grid;grid-template-columns:32% minmax(0,1fr);gap:28px;border-top:1px solid var(--line)}
+.row{justify-content:space-between;margin-bottom:28px;flex-wrap:wrap}
+#state:before{content:'';display:inline-block;width:10px;height:10px;background:#00a676;border-radius:50%;margin-right:8px}
+#state.busy:before{background:#c75300}
+label{display:block;font-weight:500;font-size:14px;min-width:0;flex:1}
+input,select,button{font:inherit;color:inherit;background:white;border:1px solid #cbd1d3;border-radius:10px;min-height:42px;padding:8px 12px}
+input,select{display:block;width:100%;font-weight:400;margin-top:6px}
+button{border-radius:25px;cursor:pointer;font-weight:500;padding-inline:18px;font-size:14px}
+button:hover{background:#f2f4f4}button:disabled{opacity:.5;cursor:default}
+button[type=submit]{background:#171b1d;color:white;border-color:#171b1d}button[type=submit]:hover{background:#374246}
+:focus-visible{outline:2px solid #00855b;outline-offset:-1px}
+.pair{align-items:end}.pair+.pair{margin-top:14px}
+#bluetooth .pair{align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+#bluetooth button{flex:none;min-height:36px;padding:6px 14px}
+#bluetooth small{margin:0;font-variant-numeric:tabular-nums}
+#nearby .pair{margin:14px 0 0;border-top:1px solid var(--line);padding-top:14px}
+#problem{color:#a53c00}
+select:disabled{background:#f2f4f4;color:#535f63;opacity:1}
+footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
+#notice:not(:empty){position:sticky;bottom:12px;background:#171b1d;color:white;padding:12px 18px;border-radius:12px;margin:18px auto 0;max-width:540px;text-align:center}
+[hidden]{display:none}
+@media(max-width:640px){section{grid-template-columns:1fr;gap:16px}nav,main{padding-inline:18px}input,select{font-size:16px}button{padding-inline:14px}h1{font-size:28px}.quality{display:grid;grid-template-columns:1fr}nav{gap:8px}nav span{font-size:13px}}
+</style>
+<header><nav><b>Phone.inc</b><span>Rooms</span><button type="button" id="logout" hidden>Sign out</button></nav></header>
+<main>
+<form id="login" method="post">
+  <h1>Room settings</h1>
+  <p>Use the admin key from the Raspberry Pi installer. The code on the TV is for meetings.</p>
+  <label>Admin key<input name="key" type="password" autocomplete="current-password" required></label>
+  <button type="submit">Sign in</button>
+</form>
+<form id="settings" hidden>
+  <div class="row"><div><h1 id="title"></h1><p id="network"></p></div><span id="state"></span></div>
+  <section><div><h2>Room name</h2><p>Shown on the TV and in Phone Rooms.</p></div>
+    <input aria-label="Room name" name="NAME" maxlength="63" required>
+  </section>
+  <section id="bluetooth"><div><h2>Bluetooth speakerphone</h2><p id="hint"></p></div>
+    <div>
+      <div class="pair">
+        <div role="status"><div id="device"></div><small id="connection">Checking Bluetooth…</small></div>
+        <button type="button" data-action="scan" hidden>Scan</button>
+        <button type="button" data-action="forget" hidden>Forget</button>
+        <button type="button" id="refresh" hidden>Refresh</button>
+      </div>
+      <p id="problem" role="alert"></p>
+      <div id="nearby"></div>
+    </div>
+  </section>
+  <section><div><h2>Devices</h2><p>Tests run in the room using saved settings. No video or audio is stored.</p></div>
+    <div>
+      <div class="pair"><label>Camera<select name="CAMERA"></select></label><button type="button" data-action="camera">Test camera</button></div>
+      <div class="pair"><label>Microphone<select name="AUDIO"></select></label><button type="button" data-action="microphone">Test mic</button></div>
+      <div class="pair"><label>Speaker<select name="SPEAKER"></select></label><button type="button" data-action="speaker">Play tone</button></div>
+    </div>
+  </section>
+  <section><div><h2>Video quality</h2><p>4K works best for slides on a 4K display.</p></div>
+    <div class="pair quality">
+      <label>Screen sharing<select name="SHARE_4K"><option value="no">1080p · 30 fps</option><option value="yes">4K · 30 fps</option></select></label>
+      <label>Camera resolution<select name="CAMERA_SIZE"><option value="1280x720">720p · 30 fps</option><option value="1920x1080">1080p · 30 fps</option></select></label>
+    </div>
+  </section>
+  <section><div><h2>Mac app</h2><p>The QR code appears when the room is available.</p></div>
+    <div><label>Installer page URL (optional)<input type="url" name="INSTALL_URL" placeholder="https://" maxlength="120"></label><small id="package"></small></div>
+  </section>
+  <footer><button type="button" data-action="restart">Restart room</button><button type="submit">Save and restart</button></footer>
+</form>
+<div id="notice" role="status"></div>
+</main>
+<script>
+const $ = selector => document.querySelector(selector)
+const form = $('#settings')
+let key, saved, bluetooth, busy, pending, polling, statusError, scanMessage
+function notice(text) { $('#notice').textContent = text }
+async function request(action, data, timeout = 10000) {
+  const response = await fetch('/admin/' + action, {
+    method: data ? 'POST' : 'GET', headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
+    body: JSON.stringify(data), signal: AbortSignal.timeout(timeout)
+  })
+  if (!response.ok) throw Error(response.status >= 500 ? 'The room could not apply this change.' : await response.text())
+  return response
+}
+function availability(inUse) {
+  busy = inUse
+  $('#state').textContent = busy ? 'In use' : 'Available'
+  $('#state').classList.toggle('busy', busy)
+}
+function show(info) {
+  saved = info.settings
+  $('#title').textContent = saved.NAME
+  $('#network').textContent = [location.hostname, saved.INTERFACE, info.signal].filter(Boolean).join(' · ')
+  availability(info.busy)
+  $('#package').textContent = info.package ? 'Leave blank to use the installer on this Pi.' : 'No installer on this Pi. Add an HTTPS link or place PhoneRooms.pkg on the Pi.'
+  for (const [field, options] of Object.entries(info.devices)) {
+    const select = form.elements[field]
+    select.replaceChildren()
+    if (!Object.hasOwn(options, saved[field])) select.add(new Option(saved[field] + ' (configured)', saved[field]))
+    for (const [value, label] of Object.entries(options)) select.add(new Option(label, value))
+  }
+  for (const [name, value] of Object.entries(saved)) if (form.elements[name]) form.elements[name].value = value
+  $('#login').hidden = true
+  $('#logout').hidden = form.hidden = false
+  notice('')
+}
+function renderBluetooth() {
+  const {address, name, connected, battery, error} = bluetooth || {}
+  const paired = !!address
+  const progress = {scan:'Scanning…', pair:'Pairing…', forget:'Forgetting speakerphone…'}[pending]
+  $('#hint').textContent = paired ? 'Forget this device to use your previous microphone and speaker.' : 'Put your speakerphone in pairing mode. Pairing switches both the microphone and speaker right away.'
+  $('#device').textContent = paired ? name || address : ''
+  let detail = scanMessage || 'No speakerphone paired'
+  if (!bluetooth) detail = 'Checking Bluetooth…'
+  if (paired) detail = connected ? 'Connected' : 'Paired · Not connected'
+  if (paired && battery != null) detail += ` · ${battery}% battery`
+  if (statusError) detail = 'Bluetooth status unavailable'
+  if ($('#connection').textContent !== (progress || detail)) $('#connection').textContent = progress || detail
+  $('#problem').textContent = statusError || error || (busy ? 'Wait until the meeting ends to make changes.' : '')
+  $('#refresh').hidden = !statusError && !error
+  $('#refresh').disabled = !!pending || !!polling
+  $('[data-action=scan]').hidden = paired || !bluetooth || !!statusError
+  $('[data-action=forget]').hidden = !paired || !!statusError
+  $('#nearby').hidden = !!statusError || paired
+  for (const button of form.querySelectorAll('[data-action],button[type=submit]')) {
+    button.disabled = !!pending || !!busy || (!!statusError && !!button.closest('#bluetooth'))
+  }
+  for (const select of [form.elements.AUDIO, form.elements.SPEAKER]) {
+    select.disabled = !!pending || paired || (!bluetooth && !statusError)
+    let option = select.querySelector('[data-wired]')
+    if (paired) {
+      if (!option) {
+        option = new Option('', '', false, true)
+        option.dataset.wired = select.value
+        select.add(option)
+      }
+      option.text = name || address
+    } else if (option) {
+      option.remove()
+      select.value = option.dataset.wired
+    }
+  }
+}
+function setBluetooth(status) {
+  bluetooth = status
+  statusError = ''
+  availability(status.busy)
+  if (status.address) {
+    $('#nearby').replaceChildren()
+    scanMessage = ''
+  }
+}
+async function refreshBluetooth() {
+  if (pending || polling) return
+  const poll = request('bluetooth')
+  polling = poll
+  $('#refresh').disabled = true
+  try {
+    const status = await (await poll).json()
+    if (polling === poll) setBluetooth(status)
+  } catch (error) {
+    if (polling === poll) statusError = error.message || 'Could not reach the room.'
+  } finally {
+    if (polling === poll) {
+      polling = null
+      renderBluetooth()
+    }
+  }
+}
+$('#refresh').onclick = refreshBluetooth
+function showDevices(devices) {
+  scanMessage = devices.length ? 'Choose a speakerphone' : 'No devices found. Check pairing mode and scan again.'
+  $('#nearby').replaceChildren()
+  for (const {address, name} of devices) {
+    const row = document.createElement('div')
+    row.className = 'pair'
+    const label = document.createElement('div')
+    label.textContent = name || address
+    if (name) label.appendChild(document.createElement('small')).textContent = address
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.action = 'pair'
+    button.textContent = 'Pair'
+    button.onclick = () => run('pair', {address})
+    row.append(label, button)
+    $('#nearby').append(row)
+  }
+}
+$('#login').onsubmit = async event => {
+  event.preventDefault()
+  const submit = $('#login button')
+  if (submit.disabled) return
+  submit.disabled = true
+  key = event.target.elements.key.value.trim()
+  try {
+    show(await (await request('settings')).json())
+    renderBluetooth()
+    refreshBluetooth()
+    setInterval(refreshBluetooth, 5000)
+    event.target.reset()
+  } catch (error) { notice(error.message) }
+  finally { submit.disabled = false }
+}
+$('#logout').onclick = () => location.reload()
+async function run(action, data = {}) {
+  if (pending || busy) return
+  const values = {...saved, ...Object.fromEntries(new FormData(form))}
+  if (action === 'restart' && !confirm('Restart this room and discard unsaved changes?')) return
+  pending = action
+  polling = null
+  const controls = form.querySelectorAll('input,select,button')
+  controls.forEach(control => control.disabled = true)
+  renderBluetooth()
+  try {
+    if (['scan','pair','forget'].includes(action)) {
+      notice('')
+      const result = await (await request(action, data, 60000)).json()
+      if (action === 'scan') showDevices(result)
+      else setBluetooth(result)
+      return
+    }
+    notice('Contacting the room…')
+    await request(action, action === 'save' ? values : {})
+    if (action === 'save' || action === 'restart') {
+      notice('Restarting the room…')
+      for (let i = 0; i < 12; i++) {
+        await new Promise(resolve => setTimeout(resolve, 1500))
+        try {
+          const info = await (await request('settings')).json()
+          show(info)
+          notice('Room restarted.')
+          return
+        } catch {}
+      }
+      notice('The room has not reconnected. Check Wi-Fi and reload this page.')
+    } else notice({camera:'Camera captured a frame.',microphone:'Microphone captured two seconds of audio.',speaker:'Test tone sent. Check that you heard it in the room.'}[action])
+  } catch (error) { notice(error.message) }
+  finally {
+    pending = null
+    controls.forEach(control => control.disabled = false)
+    renderBluetooth()
+  }
+}
+form.onsubmit = event => { event.preventDefault(); run('save') }
+for (const button of form.querySelectorAll('[data-action]')) button.onclick = () => run(button.dataset.action)
+</script>
+</html>

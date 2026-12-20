@@ -1,0 +1,18 @@
+targets:
+  RoomCameraExtension:
+    type: system-extension
+    platform: macOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: Extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: inc.phone.rooms.camera
+        PRODUCT_NAME: $(PRODUCT_BUNDLE_IDENTIFIER)
+        INFOPLIST_FILE: Camera/RoomCameraExtension-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Camera/RoomCameraExtension.entitlements
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: NO

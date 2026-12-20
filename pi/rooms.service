@@ -1,0 +1,16 @@
+[Unit]
+Description=Rooms HDMI receiver
+PartOf=graphical-session.target
+
+[Service]
+Environment=INTERFACE=wlan0
+Environment=CAMERA_SIZE=1280x720
+Environment=SDL_VIDEODRIVER=wayland,x11
+Environment=SDL_VIDEO_WAYLAND_ALLOW_LIBDECOR=0
+Environment=MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=1048576
+EnvironmentFile=%h/.config/rooms/room.env
+ExecStart=/usr/bin/python3 %h/.local/share/rooms/receiver.py --name ${NAME} --interface ${INTERFACE} --camera ${CAMERA} --camera-size ${CAMERA_SIZE} --audio ${AUDIO} --cert %h/.config/rooms/server.pem --key %h/.config/rooms/server.key
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
