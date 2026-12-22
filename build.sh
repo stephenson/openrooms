@@ -6,9 +6,11 @@ case ${1:-} in
   pi)
     mkdir -p dist/pi
     sh -n pi/install.sh
-    tar -czf dist/pi/PhoneRooms-Pi.tar.gz README.md pi/install.sh pi/rooms.service \
-      pi/admin.html pi/install.html pi/{admin,display,media,receiver,speakerphone,wayland}.py
+    files=(pi/install.sh pi/rooms.service pi/admin.html pi/install.html pi/{admin,display,media,receiver,speakerphone,wayland}.py)
+    tar -czf dist/pi/PhoneRooms-Pi.tar.gz README.md "${files[@]}"
     tar -xOf dist/pi/PhoneRooms-Pi.tar.gz pi/install.sh | cmp - pi/install.sh
+    python3 installer/package.py "${files[@]}" > dist/install
+    bash -n dist/install
     exit 0
     ;;
   mac|mac-release) ;;

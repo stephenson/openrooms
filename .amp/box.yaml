@@ -1,0 +1,6 @@
+build: ./build.sh pi
+source: false
+artifacts: [dist/install, installer/server.py]
+services:
+  web:
+    command: python3 installer/server.py
