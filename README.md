@@ -4,6 +4,18 @@ The meeting stays on the employee’s Mac. The Pi displays the shared window or 
 
 **Disconnect in Rooms before leaving.** Turning off the TV does not end capture. In conference mode the camera and microphone transmit to the paired Mac for the session, even if the meeting app is muted or closed. Use the physical mute or camera shutter for privacy. The Pi rejects a second host and resets on disconnect or after eight seconds without a heartbeat. When sharing a screen, eight seconds without a video frame also ends the session and clears the TV. The Mac repeats still frames so a stationary slide stays visible. Screen-only mode opens neither capture device.
 
+## Install the Pi receiver with one command
+
+In a terminal on Raspberry Pi OS Desktop 64-bit (Trixie), run this as the desktop user, without `sudo`:
+
+```sh
+curl -fsSL https://openroom--niklas.onamp.dev/install | bash
+```
+
+Enter the room name when prompted and save the admin key. The script installs dependencies with sudo. If you use SSH, allocate a terminal and log in to the Pi desktop after installation. Rerun the command to update an idle room without replacing its settings or keys.
+
+The public download embeds only the Pi runtime and installer. It does not need a GitHub login. The link serves the last deployed build, not every push. To update it, verify the desired commit on GitHub, then run `amp boxes deploy --branch main` from a clean checkout after merging.
+
 ## Download the installers
 
 Open a successful [GitHub Actions run](https://github.com/stephenson/phone-rooms/actions/workflows/ci.yml) and scroll to **Artifacts**. Sign in to GitHub with access to this private repository.
