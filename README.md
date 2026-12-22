@@ -9,12 +9,12 @@ The meeting stays on the employee’s Mac. The Pi displays the shared window or 
 In a terminal on Raspberry Pi OS Desktop 64-bit (Trixie), run this as the desktop user, without `sudo`:
 
 ```sh
-curl -fsSL https://openroom--niklas.onamp.dev/install | bash
+curl -fsSL https://raw.githubusercontent.com/stephenson/openroom/main/install | bash
 ```
 
 Enter the room name when prompted and save the admin key. The script installs dependencies with sudo. If you use SSH, allocate a terminal and log in to the Pi desktop after installation. Rerun the command to update an idle room without replacing its settings or keys.
 
-The public download embeds only the Pi runtime and installer. It does not need a GitHub login. The link serves the last deployed build, not every push. To update it, verify the desired commit on GitHub, then run `amp boxes deploy --branch main` from a clean checkout after merging.
+The public download embeds only the Pi runtime and installer. It does not need a GitHub login. To publish an update, run `./build.sh pi` from a tested checkout and copy only `dist/install` to `install` in the separate public `stephenson/openroom` repository. Review the payload before pushing. Keep the Mac code and development history private.
 
 ## Download the installers
 

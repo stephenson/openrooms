@@ -1,9 +1,0 @@
-{
-  "targets": {
-    "default": {
-      "on": "niklas/decks",
-      "name": "openroom",
-      "branch": "setup-ci"
-    }
-  }
-}
