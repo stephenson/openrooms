@@ -30,6 +30,7 @@ class Room:
         self.display = display
         self.devices = devices
         self.speakerphone = None
+        self.updater = None
         self.attempts = deque()
         self.peer = None
         self.closing = False
@@ -209,6 +210,8 @@ async def serve(args):
             else:
                 logging.info('HEVC output: RGB')
     app = room.app()
+    if root := os.getenv('ROOMS_ROOT'):
+        room.updater = updates.Updater(room, Path(root))
     room.speakerphone = Speakerphone(Path(args.key).parent)
     add_pages(app, room, Path(args.key).parent, dict(
         NAME=args.name, INTERFACE=args.interface, CAMERA=args.camera, AUDIO=args.audio, SPEAKER=speaker,
@@ -218,9 +221,7 @@ async def serve(args):
     await web.TCPSite(server, address, args.port, ssl_context=tls).start()
     discovery = asyncio.create_task(room.announce(address, args.port))
     bluetooth = asyncio.create_task(room.speakerphone.monitor(room))
-    updater = None
-    if root := os.getenv('ROOMS_ROOT'):
-        updater = asyncio.create_task(updates.monitor(room, Path(root)))
+    updater = asyncio.create_task(room.updater.monitor()) if room.updater else None
     next_check = time.monotonic() + 2
     try:
         while not room.restart.is_set() and display.poll():

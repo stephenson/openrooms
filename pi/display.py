@@ -89,6 +89,10 @@ class Display:
         self.header(name, 'In use', AMBER, f'Testing the {device}…')
         self.show()
 
+    def updating(self, name):
+        self.header(name, 'Restarting', AMBER, 'Updating OpenRooms…')
+        self.show()
+
     def offline(self, name):
         self.header(name, 'Offline', AMBER, 'Waiting for the office network…')
         self.show()

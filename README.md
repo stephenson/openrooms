@@ -26,7 +26,11 @@ Before the first release, install the bootstrap version with `gh api 'repos/step
 
 For a Pi installed before automatic updates, run the new installer once while the room is idle. It preserves settings, certificates and keys. While the repository is private, keep GitHub CLI signed in as the Pi desktop user with read access to OpenRooms. Use a dedicated account with access only to this repository. Public releases need no login.
 
-The running receiver checks GitHub after a minute idle and then hourly. Connections, device tests and Bluetooth setup delay the update until the room has been free for a full minute. The receiver checks the release asset’s SHA-256 digest against GitHub’s metadata and stages a separate copy. Only the receiver restarts. If the new version exits before serving HTTPS for 15 seconds, the next start restores the previous version and skips the failed release.
+The receiver checks GitHub hourly while idle. By default, it installs stable releases between **02:00 and 05:00 in the Pi’s local time**, after one full minute without a connection, device test or Bluetooth setup. In **Room settings → Software updates**, change the hours or turn off automatic installation and select **Save schedule**. The schedule can span midnight. Verify the Pi’s time zone with `timedatectl`.
+
+**Check for updates** refreshes the version information. **Install now** bypasses the schedule and one-minute wait, even when automatic installation is off. If someone connects before the receiver is ready to restart, the manual install stops. Try again after the meeting.
+
+The receiver checks the release asset’s SHA-256 digest against GitHub’s metadata and stages a separate copy. Only the receiver restarts. If the new version exits before serving HTTPS for 15 seconds, the next start restores the previous version and skips the failed release.
 
 Check `journalctl --user -u rooms.service` for update failures. Updates install application files only. If a release requires new OS packages or a changed service definition, rerun its installer manually while idle.
 

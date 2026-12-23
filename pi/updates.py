@@ -50,7 +50,7 @@ async def read(response):
     return data
 
 
-async def download(root):
+async def download(updater, install):
     token = None
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
         try:
@@ -67,10 +67,11 @@ async def download(root):
         if release['draft'] or release['prerelease'] or not tag.startswith('v'):
             return
         target = tag[1:]
-        current = (root / 'current/VERSION').read_text().strip()
-        if version(target) <= version(current):
-            return
-        if (root / 'failed').exists() and (root / 'failed').read_text() == target:
+        newer = version(target) > version(updater.current)
+        updater.latest = target
+        updater.checked = int(time.time())
+        updater.available = newer and target != updater.failed
+        if not updater.available or not install:
             return
         asset, = (a for a in release['assets'] if a['name'] == f'OpenRooms-Pi-{tag}.tar.gz')
         data = await fetch(session, f"assets/{int(asset['id'])}", token)
@@ -102,35 +103,97 @@ def stage(root, target, data):
     return slot
 
 
-async def wait_idle(room):
-    while room.busy or room.restart.is_set() or time.monotonic() - room.idle_since < 60:
-        await asyncio.sleep(10)
+def in_window(start, end, now):
+    return start <= now < end if start < end else now >= start or now < end
 
 
-async def check(room, root):
-    await wait_idle(room)
-    update = await download(root)
-    if not update:
-        return
-    await wait_idle(room)
-    slot = await asyncio.to_thread(stage, root, *update)
-    await wait_idle(room)
-    (root / 'pending').symlink_to(slot.name)
-    room.maintenance = True
-    room.restart.set()
-    logging.info('Restarting idle receiver for Rooms %s', update[0])
+class Updater:
+    def __init__(self, room, root):
+        self.room = room
+        self.root = root
+        self.current = (root / 'current/VERSION').read_text().strip()
+        self.failed = (root / 'failed').read_text().strip() if (root / 'failed').exists() else None
+        self.schedule = dict(enabled=True, start='02:00', end='05:00')
+        self.path = root / 'schedule.json'
+        if self.path.exists():
+            try:
+                self.schedule = self.validate(json.loads(self.path.read_text()))
+            except (OSError, ValueError):
+                self.schedule['enabled'] = False
+                logging.warning('Invalid update schedule. Automatic installation disabled.')
+        self.latest = self.checked = self.error = None
+        self.available = self.running = False
+        self.next_check = self.retry = 0
 
+    def validate(self, values):
+        if (not isinstance(values, dict) or values.keys() != self.schedule.keys()
+                or not isinstance(values['enabled'], bool) or values['start'] == values['end']
+                or not all(isinstance(values[k], str) and re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]', values[k])
+                           for k in ('start', 'end'))):
+            raise ValueError('Choose different start and end times.')
+        return values
 
-async def monitor(room, root):
-    await asyncio.sleep(15)
-    while True:
+    def configure(self, values):
+        self.validate(values)
+        temp = self.path.with_suffix('.tmp')
+        temp.write_text(json.dumps(values))
+        temp.replace(self.path)
+        self.schedule = values
+
+    def status(self):
+        return dict(current=self.current, latest=self.latest, checked=self.checked, available=self.available,
+                    failed=self.failed, schedule=self.schedule, running=self.running, error=self.error,
+                    timezone=time.strftime('%Z'))
+
+    def scheduled(self):
+        return self.schedule['enabled'] and in_window(self.schedule['start'], self.schedule['end'], time.strftime('%H:%M'))
+
+    def idle(self, manual):
+        return not self.room.busy and not self.room.restart.is_set() and (
+            manual or (self.scheduled() and time.monotonic() - self.room.idle_since >= 60))
+
+    async def check(self, install=False, manual=False):
+        if self.running or self.room.busy or (install and not self.idle(manual)):
+            return False
+        self.running = True
+        self.error = None
+        since = self.room.idle_since
         try:
-            rollback = root / 'rollback'
-            if rollback.is_symlink():
-                rollback.unlink()
-                logging.info('Rooms update started successfully')
-            await check(room, root)
+            update = await download(self, install)
+            if not update:
+                return False
+            if not self.idle(manual) or self.room.idle_since != since:
+                return False
+            slot = await asyncio.to_thread(stage, self.root, *update)
+            if not self.idle(manual) or self.room.idle_since != since:
+                return False
+            (self.root / 'pending').symlink_to(slot.name)
+            self.room.maintenance = True
+            self.room.changed.set()
+            asyncio.get_running_loop().call_later(2, self.room.restart.set)
+            self.room.display.updating(self.room.name)
+            logging.info('Restarting idle receiver for Rooms %s', update[0])
+            return True
         except (aiohttp.ClientError, OSError, ValueError, KeyError, TypeError, SyntaxError, tarfile.TarError,
                 subprocess.SubprocessError, EOFError) as error:
+            self.error = 'Could not update. Check Wi-Fi and GitHub access, then try again.'
+            self.retry = time.monotonic() + 3600
             logging.warning('Rooms update failed (%s). Retrying in one hour.', type(error).__name__)
-        await asyncio.sleep(3600)
+            return False
+        finally:
+            self.running = False
+            self.next_check = time.monotonic() + 3600
+
+    async def monitor(self):
+        await asyncio.sleep(15)
+        rollback = self.root / 'rollback'
+        if rollback.is_symlink():
+            rollback.unlink()
+            logging.info('Rooms update started successfully')
+        while True:
+            now = time.monotonic()
+            if not self.room.busy and now - self.room.idle_since >= 60 and now >= self.retry:
+                install = self.scheduled()
+                if now >= self.next_check or (install and self.available):
+                    await self.check(install=install)
+            await asyncio.sleep(10)

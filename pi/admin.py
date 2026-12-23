@@ -89,9 +89,10 @@ def add_pages(app, room, config, settings):
         if not hmac.compare_digest(request.headers.get('Authorization', '').encode(), f'Bearer {key}'.encode()):
             raise web.HTTPUnauthorized(text='Check the admin key from the Pi installer.')
         if request.method == 'GET':
+            updates = room.updater.status() if room.updater else None
             if request.path == '/admin/bluetooth':
-                return web.json_response(room.speakerphone.status(room.busy), headers=headers)
-            return web.json_response(dict(settings=settings, devices=hardware(), busy=room.busy,
+                return web.json_response(dict(room.speakerphone.status(room.busy), updates=updates), headers=headers)
+            return web.json_response(dict(settings=settings, devices=hardware(), busy=room.busy, updates=updates,
                                           signal=signal(settings['INTERFACE']), package=package.is_file()), headers=headers)
         if request.content_type != 'application/json':
             raise web.HTTPUnsupportedMediaType()
@@ -102,6 +103,21 @@ def add_pages(app, room, config, settings):
         if room.busy:
             raise web.HTTPConflict(text='The room is in use. Try again when it’s available.')
         action = request.match_info['action']
+        if action in ('schedule', 'check', 'update') and room.updater:
+            updater = room.updater
+            if action == 'schedule':
+                try:
+                    updater.configure(values)
+                except ValueError as error:
+                    raise web.HTTPBadRequest(text=str(error))
+            else:
+                if updater.running:
+                    raise web.HTTPConflict(text='An update check is already running.')
+                if await updater.check(install=action == 'update', manual=True):
+                    return web.Response(status=202)
+                if action == 'update' and updater.available and not updater.error:
+                    raise web.HTTPConflict(text='Room activity interrupted the update. Try again when the room is free.')
+            return web.json_response(updater.status(), headers=headers)
         if action == 'save':
             if not isinstance(values, dict) or values.keys() != settings.keys() or not all(
                     isinstance(v, str) and v.isprintable() for v in values.values()):

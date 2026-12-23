@@ -53,38 +53,30 @@ async def test_meeting_during_update_and_failed_startup(installed, monkeypatch):
         room.peer = Mock(bluetooth=False, hevc_failed=False, close=AsyncMock())
         return data
 
-    waiting = asyncio.Queue()
-    resume = asyncio.Queue()
-
-    async def sleep(delay):
-        waiting.put_nowait(delay)
-        await resume.get()
-
+    updater = updates.Updater(room, installed)
+    monkeypatch.setattr(updater, 'scheduled', lambda: True)
     monkeypatch.setattr(updates, 'fetch', fetch)
-    monkeypatch.setattr(updates, 'asyncio', Mock(sleep=sleep, to_thread=asyncio.to_thread))
-    task = asyncio.create_task(updates.check(room, installed))
-    async with asyncio.timeout(5):
-        await waiting.get()
-        assert not calls
-        room.maintenance = False
-        resume.put_nowait(None)
-        await waiting.get()
-        assert calls == ['latest', 'assets/42']
-        assert not (installed / 'b').exists() and not room.restart.is_set()
-        await room.release(room.peer)
-        resume.put_nowait(None)
-        await waiting.get()
-        assert not room.restart.is_set()
-        room.idle_since = time.monotonic() - 61
-        resume.put_nowait(None)
-        await task
-    assert room.busy and room.restart.is_set()
+    assert not await updater.check(install=True)
+    assert not calls
+    room.maintenance = False
+    assert not await updater.check(install=True)
+    assert calls == ['latest', 'assets/42']
+    assert not (installed / 'b').exists() and not room.restart.is_set()
+    await room.release(room.peer)
+    assert not await updater.check(install=True)
+    room.idle_since = time.monotonic() - 61
+    monkeypatch.setattr(updates, 'fetch', AsyncMock(side_effect=[release(data), data]))
+    assert await updater.check(install=True)
+    assert room.busy
+    room.display.updating.assert_called_once_with('Boardroom')
+    await asyncio.wait_for(room.restart.wait(), 3)
     assert (installed / 'current/VERSION').read_text() == '1.9.0'
     activate(installed)
     assert (installed / 'current/VERSION').read_text() == '1.10.0'
     activate(installed)
     assert (installed / 'current/VERSION').read_text() == '1.9.0'
-    assert await updates.download(installed) is None
+    monkeypatch.setattr(updates, 'fetch', fetch)
+    assert await updates.download(updates.Updater(room, installed), True) is None
     assert calls[-1] == 'latest'
 
 
@@ -100,11 +92,8 @@ async def test_meeting_starts_while_staging(installed, monkeypatch):
         room.peer = Mock()
         return slot
 
-    waiting = AsyncMock(side_effect=asyncio.CancelledError())
-    monkeypatch.setattr(updates, 'asyncio', Mock(to_thread=stage_and_connect, sleep=waiting))
-    with pytest.raises(asyncio.CancelledError):
-        await updates.check(room, installed)
-    waiting.assert_awaited_once()
+    monkeypatch.setattr(updates, 'asyncio', Mock(to_thread=stage_and_connect))
+    assert not await updates.Updater(room, installed).check(install=True, manual=True)
     assert (installed / 'b/VERSION').read_text() == '1.10.0'
     assert not (installed / 'pending').is_symlink() and not room.restart.is_set()
 
@@ -115,11 +104,11 @@ async def test_successful_update_survives_restart(installed, monkeypatch):
     room.idle_since -= 61
     data = package('1.10.0')
     monkeypatch.setattr(updates, 'fetch', AsyncMock(side_effect=[release(data), data]))
-    await updates.check(room, installed)
+    assert await updates.Updater(room, installed).check(install=True, manual=True)
     activate(installed)
     monkeypatch.setattr(updates, 'asyncio', Mock(sleep=AsyncMock(side_effect=[None, asyncio.CancelledError()])))
     with pytest.raises(asyncio.CancelledError):
-        await updates.monitor(room, installed)
+        await updates.Updater(room, installed).monitor()
     activate(installed)
     assert (installed / 'current/VERSION').read_text() == '1.10.0'
 
@@ -129,7 +118,7 @@ async def test_successful_update_survives_restart(installed, monkeypatch):
 async def test_skip_non_upgrades(installed, monkeypatch, tag, preview):
     fetch = AsyncMock(return_value=release(b'', tag, preview))
     monkeypatch.setattr(updates, 'fetch', fetch)
-    assert await updates.download(installed) is None
+    assert await updates.download(updates.Updater(Mock(), installed), True) is None
     assert fetch.await_count == 1
 
 
@@ -140,8 +129,40 @@ async def test_reject_corrupt_or_mismatched_update(installed, monkeypatch, corru
     room.idle_since -= 61
     data = package('1.8.0')
     monkeypatch.setattr(updates, 'fetch', AsyncMock(side_effect=[release(data), b'corrupt' if corrupt else data]))
-    with pytest.raises(ValueError, match='digest' if corrupt else 'mismatched'):
-        await updates.check(room, installed)
+    updater = updates.Updater(room, installed)
+    assert not await updater.check(install=True, manual=True)
+    assert updater.error and updater.retry > time.monotonic()
     assert not room.busy and not room.restart.is_set()
     assert not (installed / 'pending').is_symlink()
     assert (installed / 'current/VERSION').read_text() == '1.9.0'
+
+
+@pytest.mark.parametrize('now,expected', [('01:59', False), ('02:00', True), ('04:59', True), ('05:00', False)])
+def test_schedule(installed, monkeypatch, now, expected):
+    updater = updates.Updater(Mock(), installed)
+    monkeypatch.setattr(time, 'strftime', lambda fmt: now)
+    assert updater.scheduled() is expected
+    updater.configure(dict(enabled=True, start='23:00', end='02:00'))
+    assert updates.Updater(Mock(), installed).scheduled() is (now < '02:00')
+    assert updates.in_window('23:00', '02:00', '23:59')
+
+
+@pytest.mark.asyncio
+async def test_disable_during_download(installed, monkeypatch):
+    room = Room('Boardroom', Mock(), Mock())
+    room.idle_since -= 61
+    updater = updates.Updater(room, installed)
+    monkeypatch.setattr(time, 'strftime', lambda fmt: '02:30')
+    data = package('1.10.0')
+
+    async def fetch(session, path, token=None):
+        if path == 'latest':
+            return release(data)
+        updater.configure(dict(updater.schedule, enabled=False))
+        return data
+
+    monkeypatch.setattr(updates, 'fetch', fetch)
+    assert not await updater.check(install=True)
+    assert not (installed / 'pending').is_symlink()
+    assert not updates.Updater(room, installed).scheduled()
+    assert await updater.check(install=True, manual=True)

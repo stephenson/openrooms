@@ -21,6 +21,7 @@ from admin import add_pages
 from media import Devices, Gst, GstSdp, GstWebRTC, Peer, probe_hevc
 from receiver import Room
 from speakerphone import Speakerphone, refresh
+from updates import Updater
 
 
 class Source(MediaStreamTrack):
@@ -162,6 +163,37 @@ async def test_admin(receiver, tmp_path):
     assert room.restart.is_set()
     assert 'NAME="Oslo West"' in (tmp_path / 'room.env').read_text()
     assert 'SHARE_4K="yes"' in (tmp_path / 'room.env').read_text()
+
+
+@pytest.mark.asyncio
+async def test_update_controls(receiver, tmp_path, monkeypatch):
+    room, client = receiver
+    (tmp_path / 'current').mkdir()
+    (tmp_path / 'current/VERSION').write_text('1.2.0')
+    room.updater = Updater(room, tmp_path)
+    headers = {'Authorization': 'Bearer ' + 'test' * 10}
+    for action in ('schedule', 'check', 'update'):
+        assert (await client.post('/admin/' + action, json={})).status == 401
+    settings = await (await client.get('/admin/settings', headers=headers)).json()
+    schedule = settings['updates']['schedule']
+    assert schedule == dict(enabled=True, start='02:00', end='05:00')
+    for bad in [dict(start='05:00'), dict(end='24:00'), dict(enabled='false')]:
+        assert (await client.post('/admin/schedule', headers=headers, json=schedule | bad)).status == 400
+    schedule['enabled'] = False
+    assert (await client.post('/admin/schedule', headers=headers, json=schedule)).status == 200
+    assert not Updater(room, tmp_path).scheduled()
+    room.maintenance = True
+    assert (await client.post('/admin/update', headers=headers, json={})).status == 409
+    room.maintenance = False
+
+    async def metadata(session, path, token=None):
+        assert path == 'latest'
+        return json.dumps(dict(tag_name='v1.3.0', draft=False, prerelease=False))
+
+    monkeypatch.setattr('updates.fetch', metadata)
+    info = await (await client.post('/admin/check', headers=headers, json={})).json()
+    assert info['available'] and info['latest'] == '1.3.0' and info['checked']
+    assert not room.restart.is_set()
 
 
 @pytest.mark.asyncio
