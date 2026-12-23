@@ -6,19 +6,25 @@ The meeting stays on the employee’s Mac. The Pi displays the shared window or 
 
 ## Install the Pi receiver with one command
 
-In a terminal on Raspberry Pi OS Desktop 64-bit (Trixie), run this as the desktop user, without `sudo`:
+On Raspberry Pi OS Desktop 64-bit (Trixie), open a terminal as the desktop user. If the repository is public, run:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/stephenson/openroom/main/install | bash
+curl -fsSL https://raw.githubusercontent.com/stephenson/openrooms/installer/install | bash
+```
+
+For a private repository, sign in with `gh auth login` using an account with read access, then run:
+
+```sh
+gh api 'repos/stephenson/openrooms/contents/install?ref=installer' -H 'Accept: application/vnd.github.raw+json' | bash
 ```
 
 Enter the room name when prompted and save the admin key. The script installs dependencies with sudo. If you use SSH, allocate a terminal and log in to the Pi desktop after installation. Rerun the command to update an idle room without replacing its settings or keys.
 
-The public download embeds only the Pi runtime and installer. It does not need a GitHub login. To publish an update, run `./build.sh pi` from a tested checkout and copy only `dist/install` to `install` in the separate public `stephenson/openroom` repository. Review the payload before pushing. Keep the Mac code and development history private.
+The download embeds only the Pi runtime and installer. To publish an update, run `./build.sh pi` from a tested checkout and copy `dist/install` to `install` on the `installer` branch. Review the payload before pushing.
 
 ## Download the installers
 
-Open a successful [GitHub Actions run](https://github.com/stephenson/phone-rooms/actions/workflows/ci.yml) and scroll to **Artifacts**. Sign in to GitHub with access to this private repository.
+Sign in to GitHub, open a successful [GitHub Actions run](https://github.com/stephenson/openrooms/actions/workflows/ci.yml) and scroll to **Artifacts**.
 
 - **PhoneRooms-Pi.tar.gz** includes the receiver, admin page, startup service and installer. On Raspberry Pi OS Desktop, run `tar -xzf PhoneRooms-Pi.tar.gz` in a new folder, then `./pi/install.sh` as the desktop user. The installer downloads system dependencies and creates the room credentials on the Pi.
 - **PhoneRooms-Mac** is the employee download. Unzip it, install the included GStreamer runtime, then `PhoneRooms.pkg`. Follow [Mac setup](mac/INSTALL.md) to enable the devices. The package contains the universal app, camera extension and audio driver. Keep the runtime available separately if you distribute just `PhoneRooms.pkg` from the Pi.
