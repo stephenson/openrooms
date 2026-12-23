@@ -18,9 +18,17 @@ For a private repository, sign in with `gh auth login` using an account with rea
 gh release download --repo stephenson/openrooms --pattern install --output - | bash
 ```
 
-Enter the room name when prompted and save the admin key. The script installs dependencies with sudo. If you use SSH, allocate a terminal and log in to the Pi desktop after installation. Rerun the command to update an idle room without replacing its settings or keys.
+Enter the room name when prompted and save the admin key. The script installs dependencies with sudo. If you use SSH, allocate a terminal and log in to the Pi desktop after installation.
 
-Before the first release, the original pilot installer is available with `gh api 'repos/stephenson/openrooms/contents/install?ref=main' -H 'Accept: application/vnd.github.raw+json' | bash`. This snapshot does not track new releases.
+Before the first release, install the bootstrap version with `gh api 'repos/stephenson/openrooms/contents/install?ref=main' -H 'Accept: application/vnd.github.raw+json' | bash`. It starts at `0.0.0` and picks up the first stable release automatically.
+
+## Automatic Pi updates
+
+For a Pi installed before automatic updates, run the new installer once while the room is idle. It preserves settings, certificates and keys. While the repository is private, keep GitHub CLI signed in as the Pi desktop user with read access to OpenRooms. Use a dedicated account with access only to this repository. Public releases need no login.
+
+The running receiver checks GitHub after a minute idle and then hourly. Connections, device tests and Bluetooth setup delay the update until the room has been free for a full minute. The receiver checks the release asset’s SHA-256 digest against GitHub’s metadata and stages a separate copy. Only the receiver restarts. If the new version exits before serving HTTPS for 15 seconds, the next start restores the previous version and skips the failed release.
+
+Check `journalctl --user -u rooms.service` for update failures. Updates install application files only. If a release requires new OS packages or a changed service definition, rerun its installer manually while idle.
 
 ## Download the installers
 

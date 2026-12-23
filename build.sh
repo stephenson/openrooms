@@ -8,7 +8,7 @@ case ${1:-} in
   pi)
     mkdir -p dist/pi
     sh -n pi/install.sh
-    files=(pi/install.sh pi/rooms.service pi/admin.html pi/install.html pi/{admin,display,media,receiver,speakerphone,wayland}.py)
+    files=(pi/install.sh pi/rooms.service pi/admin.html pi/install.html pi/{activate,admin,display,media,receiver,speakerphone,updates,wayland}.py)
     cp "${files[@]}" dist/pi/
     printf '%s\n' "$RELEASE_VERSION" > dist/pi/VERSION
     files+=(pi/VERSION)

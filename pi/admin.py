@@ -3,6 +3,7 @@ import hmac
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -142,6 +143,7 @@ def add_pages(app, room, config, settings):
                 await asyncio.to_thread(check_device, action, settings, phone.ports)
             finally:
                 room.maintenance = False
+                room.idle_since = time.monotonic()
                 room.rotate()
                 room.changed.set()
             return web.Response(status=204)

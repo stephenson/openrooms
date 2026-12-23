@@ -99,12 +99,19 @@ fi
 chmod 600 "$admin"
 
 install -d "$app" "$unit" "$(dirname "$autostart")"
-install -m 644 admin.py admin.html install.html display.py media.py receiver.py speakerphone.py wayland.py "$app"
+slot=a
+if [ "$(readlink "$app/current" || true)" = a ]; then slot=b; fi
+install -d "$app/$slot"
+install -m 644 activate.py "$app"
+install -m 644 admin.py admin.html install.html display.py media.py receiver.py speakerphone.py updates.py wayland.py "$app/$slot"
 if [ -f VERSION ]; then
-    install -m 644 VERSION "$app"
+    install -m 644 VERSION "$app/$slot"
 else
-    printf 'development\n' > "$app/VERSION"
+    printf '0.0.0\n' > "$app/$slot/VERSION"
 fi
+rm -f "$app/pending" "$app/rollback" "$app/failed"
+ln -sfnT "$slot" "$app/current"
+ln -sfnT current/VERSION "$app/VERSION"
 install -m 644 rooms.service "$unit"
 systemctl --user daemon-reload
 start='systemctl --user import-environment WAYLAND_DISPLAY XDG_RUNTIME_DIR && systemctl --user restart rooms.service'
