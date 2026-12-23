@@ -103,6 +103,8 @@ def add_pages(app, room, config, settings):
         if room.busy:
             raise web.HTTPConflict(text='The room is in use. Try again when it’s available.')
         action = request.match_info['action']
+        if action in ('save', 'restart', 'update') and room.updater and room.updater.verifying:
+            raise web.HTTPConflict(text='The room is verifying the update. Try again in 15 seconds.')
         if action in ('schedule', 'check', 'update') and room.updater:
             updater = room.updater
             if action == 'schedule':

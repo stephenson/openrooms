@@ -99,6 +99,10 @@ fi
 chmod 600 "$admin"
 
 install -d "$app" "$unit" "$(dirname "$autostart")"
+if [ -L "$app/rollback" ] || [ -L "$app/pending" ]; then
+    echo 'An update is starting. Wait for the receiver to finish before reinstalling.' >&2
+    exit 1
+fi
 slot=a
 if [ "$(readlink "$app/current" || true)" = a ]; then slot=b; fi
 install -d "$app/$slot"

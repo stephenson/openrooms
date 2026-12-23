@@ -4,7 +4,7 @@ import ssl
 import time
 from contextlib import asynccontextmanager
 from fractions import Fraction
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import av
 import numpy as np
@@ -188,12 +188,32 @@ async def test_update_controls(receiver, tmp_path, monkeypatch):
 
     async def metadata(session, path, token=None):
         assert path == 'latest'
-        return json.dumps(dict(tag_name='v1.3.0', draft=False, prerelease=False))
+        asset = dict(id=7, name='OpenRooms-Pi-v1.3.0.tar.gz', digest='sha256:' + 'a' * 64)
+        return json.dumps(dict(tag_name='v1.3.0', draft=False, prerelease=False, assets=[asset]))
 
     monkeypatch.setattr('updates.fetch', metadata)
     info = await (await client.post('/admin/check', headers=headers, json={})).json()
     assert info['available'] and info['latest'] == '1.3.0' and info['checked']
     assert not room.restart.is_set()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('action', ['restart', 'save', 'update'])
+async def test_no_restart_until_update_confirmed(receiver, tmp_path, action):
+    room, client = receiver
+    (tmp_path / 'current').mkdir()
+    (tmp_path / 'current/VERSION').write_text('1.2.0')
+    (tmp_path / 'rollback').symlink_to('previous')
+    room.updater = Updater(room, tmp_path)
+    headers = {'Authorization': 'Bearer ' + 'test' * 10}
+    info = await (await client.get('/admin/settings', headers=headers)).json()
+    room.updater.check = AsyncMock(return_value=True)
+    response = await client.post('/admin/' + action, headers=headers, json=info['settings'])
+    assert response.status == 409
+    assert not room.restart.is_set() and not (tmp_path / 'room.env').exists()
+    room.updater.check.assert_not_awaited()
+    (tmp_path / 'rollback').unlink()
+    assert (await client.post('/admin/' + action, headers=headers, json=info['settings'])).status == 202
 
 
 @pytest.mark.asyncio

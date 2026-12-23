@@ -113,7 +113,7 @@ let updates, editingSchedule = false
 function renderUpdates() {
   if (!updates) return
   $('#updates').hidden = false
-  const {current, latest, checked, failed, available, running, schedule, timezone, error} = updates
+  const {current, latest, checked, failed, available, running, schedule, timezone, error, verifying} = updates
   $('#installed').textContent = current === '0.0.0' ? 'Pilot' : 'v' + current
   $('#latest').textContent = latest ? 'v' + latest : 'Unknown'
   const minutes = Math.max(0, Math.floor((Date.now()/1000 - checked)/60))
@@ -128,11 +128,12 @@ function renderUpdates() {
   $('[data-action=schedule]').hidden = !editingSchedule
   const warning = error || (failed && (!latest || failed === latest) ? `v${failed} failed to start. The previous version was restored.` : '')
   $('#updateMessage').classList.toggle('warning', !!warning)
-  $('#updateMessage').textContent = pending === 'update' ? 'Preparing update…' : running || pending === 'check' ? 'Checking for updates…' : warning || (available ? 'Update available' : latest ? 'Up to date' : '')
+  $('#updateMessage').textContent = verifying ? 'Verifying update…' : pending === 'update' ? 'Preparing update…' : running || pending === 'check' ? 'Checking for updates…' : warning || (available ? 'Update available' : latest ? 'Up to date' : '')
   for (const control of $('#updates').querySelectorAll('input,button')) control.disabled = !!pending || busy
   $('[data-action=check]').disabled ||= running
-  form.querySelector('button[type=submit]').disabled ||= editingSchedule
-  $('[data-action=update]').disabled ||= running || !available || editingSchedule
+  $('[data-action=restart]').disabled ||= !!verifying
+  form.querySelector('button[type=submit]').disabled ||= editingSchedule || !!verifying
+  $('[data-action=update]').disabled ||= running || !available || editingSchedule || !!verifying
 }
 $('#updates').oninput = () => { editingSchedule = true; renderUpdates() }
 function notice(text) { $('#notice').textContent = text }
@@ -305,6 +306,10 @@ async function run(action, data = {}) {
         await new Promise(resolve => setTimeout(resolve, 1500))
         try {
           const info = await (await request('settings')).json()
+          if (action === 'update' && info.updates.verifying) {
+            notice('Verifying the update…')
+            continue
+          }
           if (action === 'update' && info.updates.current === updates.current && info.updates.failed === updates.failed) continue
           const rolledBack = action === 'update' && info.updates.current === updates.current
           show(info)

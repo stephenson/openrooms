@@ -39,6 +39,41 @@ def release(data, tag='v1.10.0', prerelease=False):
 
 
 @pytest.mark.asyncio
+async def test_protect_previous_version_during_startup(installed, monkeypatch):
+    room = Room('Boardroom', Mock(), Mock())
+    (installed / 'b').mkdir()
+    (installed / 'b/VERSION').write_text('1.8.0')
+    (installed / 'rollback').symlink_to('b')
+    data = package('1.10.0')
+    monkeypatch.setattr(updates, 'fetch', AsyncMock(side_effect=[release(data), data]))
+    assert not await updates.Updater(room, installed).check(install=True, manual=True)
+    activate(installed)
+    assert (installed / 'current/VERSION').read_text() == '1.8.0'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('invalid', [dict(assets=[]), dict(tag_name='stable'), dict(tag_name='vbad'),
+                                     dict(prerelease=True), dict(draft=True), dict(assets=[dict(
+                                         name='OpenRooms-Pi-v1.10.0.tar.gz', id=42, digest=None)])])
+async def test_withdraw_unusable_update(installed, monkeypatch, invalid):
+    room = Room('Boardroom', Mock(), Mock())
+    room.idle_since -= 61
+    updater = updates.Updater(room, installed)
+    valid = release(b'')
+    fetch = AsyncMock(side_effect=[valid, json.dumps(json.loads(valid) | invalid)])
+    monkeypatch.setattr(updates, 'fetch', fetch)
+    await updater.check()
+    assert updater.available
+    await updater.check()
+    assert not updater.available and updater.latest is None and updater.error
+    monkeypatch.setattr(updater, 'scheduled', lambda: True)
+    monkeypatch.setattr(updates, 'asyncio', Mock(sleep=AsyncMock(side_effect=[None, None, asyncio.CancelledError()])))
+    with pytest.raises(asyncio.CancelledError):
+        await updater.monitor()
+    assert fetch.await_count == 2
+
+
+@pytest.mark.asyncio
 async def test_meeting_during_update_and_failed_startup(installed, monkeypatch):
     room = Room('Boardroom', Mock(), Mock())
     room.idle_since -= 61

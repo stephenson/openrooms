@@ -62,19 +62,33 @@ async def download(updater, install):
                                              timeout=10, stderr=subprocess.DEVNULL)
             token = output.decode().strip()
             metadata = await fetch(session, 'latest', token)
+        updater.latest = None
+        updater.available = False
+        updater.checked = int(time.time())
         release = json.loads(metadata)
         tag = release['tag_name']
-        if release['draft'] or release['prerelease'] or not tag.startswith('v'):
+        if release['draft'] or release['prerelease'] or not isinstance(tag, str) or not tag.startswith('v'):
+            updater.error = 'No stable version is available from GitHub.'
             return
         target = tag[1:]
-        newer = version(target) > version(updater.current)
+        try:
+            newer = version(target) > version(updater.current)
+        except ValueError:
+            updater.error = 'The latest release has an invalid version number.'
+            return
+        assets = [a for a in release.get('assets', []) if isinstance(a, dict)
+                  and a.get('name') == f'OpenRooms-Pi-{tag}.tar.gz']
+        if (len(assets) != 1 or type(assets[0].get('id')) is not int or assets[0]['id'] <= 0
+                or not re.fullmatch(r'sha256:[0-9a-f]{64}', str(assets[0].get('digest')))
+                or assets[0].get('state', 'uploaded') != 'uploaded'):
+            updater.error = 'The latest release has no verified Raspberry Pi download.'
+            return
+        asset = assets[0]
         updater.latest = target
-        updater.checked = int(time.time())
         updater.available = newer and target != updater.failed
         if not updater.available or not install:
             return
-        asset, = (a for a in release['assets'] if a['name'] == f'OpenRooms-Pi-{tag}.tar.gz')
-        data = await fetch(session, f"assets/{int(asset['id'])}", token)
+        data = await fetch(session, f"assets/{asset['id']}", token)
         if asset['digest'] != 'sha256:' + hashlib.sha256(data).hexdigest():
             raise ValueError('Wrong asset digest')
         return target, data
@@ -140,16 +154,20 @@ class Updater:
         temp.replace(self.path)
         self.schedule = values
 
+    @property
+    def verifying(self):
+        return (self.root / 'rollback').is_symlink()
+
     def status(self):
         return dict(current=self.current, latest=self.latest, checked=self.checked, available=self.available,
                     failed=self.failed, schedule=self.schedule, running=self.running, error=self.error,
-                    timezone=time.strftime('%Z'))
+                    timezone=time.strftime('%Z'), verifying=self.verifying)
 
     def scheduled(self):
         return self.schedule['enabled'] and in_window(self.schedule['start'], self.schedule['end'], time.strftime('%H:%M'))
 
     def idle(self, manual):
-        return not self.room.busy and not self.room.restart.is_set() and (
+        return not self.verifying and not self.room.busy and not self.room.restart.is_set() and (
             manual or (self.scheduled() and time.monotonic() - self.room.idle_since >= 60))
 
     async def check(self, install=False, manual=False):
