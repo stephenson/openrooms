@@ -4,6 +4,37 @@ The meeting stays on the employee’s Mac. The Pi displays the shared window or 
 
 **Disconnect in Rooms before leaving.** Turning off the TV does not end capture. In conference mode the camera and microphone transmit to the paired Mac for the session, even if the meeting app is muted or closed. Use the physical mute or camera shutter for privacy. The Pi rejects a second host and resets on disconnect or after eight seconds without a heartbeat. When sharing a screen, eight seconds without a video frame also ends the session and clears the TV. The Mac repeats still frames so a stationary slide stays visible. Screen-only mode opens neither capture device.
 
+## Install the Pi receiver with one command
+
+On Raspberry Pi OS Desktop 64-bit (Trixie), open a terminal as the desktop user. After the first release, use this command for a public repository:
+
+```sh
+curl -fsSL https://github.com/stephenson/openrooms/releases/latest/download/install | bash
+```
+
+For a private repository, sign in with `gh auth login` using an account with read access, then run:
+
+```sh
+gh release download --repo stephenson/openrooms --pattern install --output - | bash
+```
+
+Enter the room name when prompted and save the admin key. The script installs dependencies with sudo. If you use SSH, allocate a terminal and log in to the Pi desktop after installation. Rerun the command to update an idle room without replacing its settings or keys.
+
+Before the first release, the original pilot installer is available with `gh api 'repos/stephenson/openrooms/contents/install?ref=main' -H 'Accept: application/vnd.github.raw+json' | bash`. This snapshot does not track new releases.
+
+## Download the installers
+
+Download both files from the same [GitHub release](https://github.com/stephenson/openrooms/releases). Each release also includes the standalone Pi script `install` and `SHA256SUMS`.
+
+- **OpenRooms-Pi-vX.Y.Z.tar.gz** includes the receiver, admin page, startup service and installer. Extract it in a new folder, then run `./pi/install.sh` as the desktop user. Check the installed version with `cat ~/.local/share/rooms/VERSION`.
+- **OpenRooms-macOS-vX.Y.Z.zip** includes the GStreamer runtime and the signed, notarized `PhoneRooms.pkg`. Install the runtime first, then the package. Follow [Mac setup](mac/INSTALL.md) to enable the devices.
+
+Complete [Apple signing setup](mac/README.md#github-signing-setup) once. In [Actions → Build and release](https://github.com/stephenson/openrooms/actions/workflows/ci.yml), choose **Run workflow** on `main` and enter a new version such as `1.2.3`. Let the workflow create the tag and release. It publishes only after both builds succeed and all files upload. If an upload fails, check for an incomplete draft before retrying.
+
+Leave the version blank for a test build. Pull requests and pushes to main also produce test artifacts only. `PhoneRooms-Mac-Test` cannot activate the camera extension.
+
+For local builds, run `./build.sh pi` on Linux or `./build.sh mac` on a Mac with the [build prerequisites](mac/README.md). Outputs go under `dist/`.
+
 ## Set up one receiver
 
 Use a Pi 5 (4 GB), active cooling, a dedicated 27 W supply, a 32 GB or larger microSD and micro-HDMI to HDMI. Select a USB webcam offering MJPEG at 1280×720, 30 fps and a full-duplex USB speakerphone with built-in echo cancellation. Use the speakerphone for both directions and mute the TV. Check the combined USB power draw and use a powered hub if needed.

@@ -8,6 +8,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: inc.phone.rooms.camera
+        PROVISIONING_PROFILE_SPECIFIER: $(ROOM_CAMERA_PROFILE)
         PRODUCT_NAME: $(PRODUCT_BUNDLE_IDENTIFIER)
         INFOPLIST_FILE: Camera/RoomCameraExtension-Info.plist
         CODE_SIGN_ENTITLEMENTS: Camera/RoomCameraExtension.entitlements
