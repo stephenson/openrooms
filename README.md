@@ -6,31 +6,32 @@ The meeting stays on the employee’s Mac. The Pi displays the shared window or 
 
 ## Install the Pi receiver with one command
 
-On Raspberry Pi OS Desktop 64-bit (Trixie), open a terminal as the desktop user. If the repository is public, run:
+On Raspberry Pi OS Desktop 64-bit (Trixie), open a terminal as the desktop user. After the first release, use this command for a public repository:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/stephenson/openrooms/installer/install | bash
+curl -fsSL https://github.com/stephenson/openrooms/releases/latest/download/install | bash
 ```
 
 For a private repository, sign in with `gh auth login` using an account with read access, then run:
 
 ```sh
-gh api 'repos/stephenson/openrooms/contents/install?ref=installer' -H 'Accept: application/vnd.github.raw+json' | bash
+gh release download --repo stephenson/openrooms --pattern install --output - | bash
 ```
 
 Enter the room name when prompted and save the admin key. The script installs dependencies with sudo. If you use SSH, allocate a terminal and log in to the Pi desktop after installation. Rerun the command to update an idle room without replacing its settings or keys.
 
-The download embeds only the Pi runtime and installer. To publish an update, run `./build.sh pi` from a tested checkout and copy `dist/install` to `install` on the `installer` branch. Review the payload before pushing.
+Before the first release, the original pilot installer is available with `gh api 'repos/stephenson/openrooms/contents/install?ref=main' -H 'Accept: application/vnd.github.raw+json' | bash`. This snapshot does not track new releases.
 
 ## Download the installers
 
-Sign in to GitHub, open a successful [GitHub Actions run](https://github.com/stephenson/openrooms/actions/workflows/ci.yml) and scroll to **Artifacts**.
+Download both files from the same [GitHub release](https://github.com/stephenson/openrooms/releases). Each release also includes the standalone Pi script `install` and `SHA256SUMS`.
 
-- **PhoneRooms-Pi.tar.gz** includes the receiver, admin page, startup service and installer. On Raspberry Pi OS Desktop, run `tar -xzf PhoneRooms-Pi.tar.gz` in a new folder, then `./pi/install.sh` as the desktop user. The installer downloads system dependencies and creates the room credentials on the Pi.
-- **PhoneRooms-Mac** is the employee download. Unzip it, install the included GStreamer runtime, then `PhoneRooms.pkg`. Follow [Mac setup](mac/INSTALL.md) to enable the devices. The package contains the universal app, camera extension and audio driver. Keep the runtime available separately if you distribute just `PhoneRooms.pkg` from the Pi.
-- **PhoneRooms-Mac-Test** is for package inspection only. Regular pushes to main and pull requests produce this instead of the employee download. Test downloads expire after one day and signed Mac downloads after 14 days.
+- **OpenRooms-Pi-vX.Y.Z.tar.gz** includes the receiver, admin page, startup service and installer. Extract it in a new folder, then run `./pi/install.sh` as the desktop user. Check the installed version with `cat ~/.local/share/rooms/VERSION`.
+- **OpenRooms-macOS-vX.Y.Z.zip** includes the GStreamer runtime and the signed, notarized `PhoneRooms.pkg`. Install the runtime first, then the package. Follow [Mac setup](mac/INSTALL.md) to enable the devices.
 
-To produce an employee download, complete [Apple signing setup](mac/README.md#github-signing-setup) once. Then select **Actions → CI → Run workflow**, choose `main` and check **Sign and notarize the Mac installer**. A failed signing step never publishes a test build as an employee installer.
+Complete [Apple signing setup](mac/README.md#github-signing-setup) once. In [Actions → Build and release](https://github.com/stephenson/openrooms/actions/workflows/ci.yml), choose **Run workflow** on `main` and enter a new version such as `1.2.3`. Let the workflow create the tag and release. It publishes only after both builds succeed and all files upload. If an upload fails, check for an incomplete draft before retrying.
+
+Leave the version blank for a test build. Pull requests and pushes to main also produce test artifacts only. `PhoneRooms-Mac-Test` cannot activate the camera extension.
 
 For local builds, run `./build.sh pi` on Linux or `./build.sh mac` on a Mac with the [build prerequisites](mac/README.md). Outputs go under `dist/`.
 

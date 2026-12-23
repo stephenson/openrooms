@@ -2,14 +2,19 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+export RELEASE_VERSION=${RELEASE_VERSION:-1.0.0}
+source Release/version.sh
 case ${1:-} in
   pi)
     mkdir -p dist/pi
     sh -n pi/install.sh
     files=(pi/install.sh pi/rooms.service pi/admin.html pi/install.html pi/{admin,display,media,receiver,speakerphone,wayland}.py)
-    tar -czf dist/pi/PhoneRooms-Pi.tar.gz README.md "${files[@]}"
+    cp "${files[@]}" dist/pi/
+    printf '%s\n' "$RELEASE_VERSION" > dist/pi/VERSION
+    files+=(pi/VERSION)
+    tar -czf dist/pi/PhoneRooms-Pi.tar.gz README.md -C dist "${files[@]}"
     tar -xOf dist/pi/PhoneRooms-Pi.tar.gz pi/install.sh | cmp - pi/install.sh
-    python3 installer/package.py "${files[@]}" > dist/install
+    (cd dist && python3 ../installer/package.py "${files[@]}") > dist/install
     bash -n dist/install
     exit 0
     ;;
@@ -46,7 +51,7 @@ fi
 
 xcodegen generate
 xcodebuild -project PhoneRooms.xcodeproj -scheme PhoneRooms -configuration Release \
-  -derivedDataPath build ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CURRENT_PROJECT_VERSION="$version" \
+  -derivedDataPath build ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CURRENT_PROJECT_VERSION="$version" MARKETING_VERSION="$RELEASE_VERSION" \
   "${signing[@]}" build
 Audio/scripts/build.sh
 root="$work/root"
@@ -61,6 +66,7 @@ if [[ $1 == mac ]]; then
 fi
 for bundle in "$app" "$camera" "$driver"; do
   codesign --verify --strict "$bundle"
+  [[ $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$RELEASE_VERSION" ]]
   executable=$(plutil -extract CFBundleExecutable raw "$bundle/Contents/Info.plist")
   lipo "$bundle/Contents/MacOS/$executable" -verify_arch arm64 x86_64
 done
@@ -77,14 +83,15 @@ for component in components:
 path.write_bytes(plistlib.dumps(components))
 PY
 pkgbuild --root "$root" --component-plist "$work/components.plist" --ownership recommended \
-  --install-location / --identifier inc.phone.rooms.installer --version "1.0.$version" \
+  --install-location / --identifier inc.phone.rooms.installer --version "$RELEASE_VERSION" \
   ${package_signing[@]+"${package_signing[@]}"} "$work/$package"
 if [[ $1 == mac-release ]]; then
   pkgutil --check-signature "$work/$package"
-  xcrun notarytool submit "$work/$package" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun notarytool submit "$work/$package" --keychain "$NOTARY_KEYCHAIN" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$work/$package"
   xcrun stapler validate "$work/$package"
   spctl --assess --type install "$work/$package"
 fi
 mv "$work/$package" "$out/$package"
+printf '%s\n' "$RELEASE_VERSION" > "$out/VERSION"
 cp INSTALL.md "$out/"

@@ -100,6 +100,11 @@ chmod 600 "$admin"
 
 install -d "$app" "$unit" "$(dirname "$autostart")"
 install -m 644 admin.py admin.html install.html display.py media.py receiver.py speakerphone.py wayland.py "$app"
+if [ -f VERSION ]; then
+    install -m 644 VERSION "$app"
+else
+    printf 'development\n' > "$app/VERSION"
+fi
 install -m 644 rooms.service "$unit"
 systemctl --user daemon-reload
 start='systemctl --user import-environment WAYLAND_DISPLAY XDG_RUNTIME_DIR && systemctl --user restart rooms.service'

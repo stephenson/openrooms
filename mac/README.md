@@ -29,14 +29,14 @@ Select **Phone.inc Room Camera** and **Room Audio** as both microphone and speak
 
 ## GitHub signing setup
 
-Configure [both Apple identifiers](Camera/README.md#sign-both-targets) and create Developer ID provisioning profiles for the app and camera extension. In GitHub, create a `mac-release` environment restricted to the `main` branch. Require approval for releases where available. Add these environment secrets, never to the repository files:
+Configure [both Apple identifiers](Camera/README.md#sign-both-targets) and create Developer ID provisioning profiles for the app and camera extension. In GitHub, create a `release` environment restricted to the `main` branch. Require approval for releases where available. Add these environment secrets, never to the repository files:
 
 | Secret | Value |
 | --- | --- |
-| `DEVELOPER_ID_P12` | Base64 of one password-protected PKCS#12 export containing the Developer ID Application and Developer ID Installer certificates and their private keys for the same team |
-| `P12_PASSWORD` | Password for the export |
+| `CERTIFICATE_P12` | Base64 of one password-protected PKCS#12 export containing the Developer ID Application and Developer ID Installer certificates and their private keys for the same team |
+| `CERTIFICATE_PASSWORD` | Password for the export |
 | `APP_PROFILE`, `CAMERA_PROFILE` | Base64 of the respective `.provisionprofile` files |
-| `NOTARY_KEY` | Base64 of the App Store Connect team API key `.p8` for notarization |
-| `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | Key ID and issuer UUID from App Store Connect |
+| `APPLE_ID`, `APPLE_TEAM_ID` | Apple account email and matching developer team ID |
+| `APPLE_APP_PASSWORD` | App-specific password for Apple notarization |
 
-Use `base64 -i file | gh secret set SECRET_NAME --env mac-release` from a trusted Mac with GitHub CLI access for each binary file. Set the other secrets through GitHub settings. Launch a new [signed run](../README.md#download-the-installers) for each upgrade so the app and camera receive a higher build number. The workflow checks both CPU architectures and signatures, waits for Apple notarization and validates the stapled package before upload.
+Use `base64 -i file | gh secret set SECRET_NAME --repo stephenson/openrooms --env release` from a trusted Mac with GitHub CLI access for each binary file. Set the other secrets through GitHub settings. Launch a new [signed run](../README.md#download-the-installers) for each upgrade so the app and camera receive a higher build number. The workflow checks both CPU architectures and signatures, waits for Apple notarization and validates the stapled package before upload.

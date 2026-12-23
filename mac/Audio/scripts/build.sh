@@ -9,6 +9,10 @@ identity=${SIGN_IDENTITY:--}
 rm -rf "$bundle"
 mkdir -p "$bundle/Contents/MacOS"
 cp "$audio_dir/Driver/Info.plist" "$bundle/Contents/Info.plist"
+if [[ -n ${RELEASE_VERSION:-} ]]; then
+  plutil -replace CFBundleShortVersionString -string "$RELEASE_VERSION" "$bundle/Contents/Info.plist"
+  plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-1}" "$bundle/Contents/Info.plist"
+fi
 
 xcrun clang -std=c11 -O2 -Wall -Wextra -Werror \
   -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 \
