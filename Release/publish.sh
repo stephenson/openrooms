@@ -10,8 +10,9 @@ if [[ -n $latest ]] && ! printf '%s\n' "$latest" "$tag" | sort -V -C -u; then
   echo "Choose a version newer than $latest." >&2
   exit 1
 fi
-drafts="select(.draft and (.tag_name == \"$tag\" or .name == \"OpenRooms $tag\")) | .id"
-if [[ -n $(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "$drafts") ]]; then
+drafts=".[] | select(.draft and (.tag_name == \"$tag\" or .name == \"OpenRooms $tag\")) | .id"
+id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "$drafts")
+if [[ -n $id ]]; then
   echo "Delete the incomplete draft for $tag before retrying." >&2
   exit 1
 fi
