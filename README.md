@@ -39,7 +39,7 @@ Check `journalctl --user -u rooms.service` for update failures. Updates install 
 Download both files from the same [GitHub release](https://github.com/stephenson/openrooms/releases). Each release also includes the standalone Pi script `install` and `SHA256SUMS`.
 
 - **OpenRooms-Pi-vX.Y.Z.tar.gz** includes the receiver, admin page, startup service and installer. Extract it in a new folder, then run `./pi/install.sh` as the desktop user. Check the installed version with `cat ~/.local/share/rooms/VERSION`.
-- **OpenRooms-macOS-vX.Y.Z.zip** includes the GStreamer runtime and the signed, notarized `PhoneRooms.pkg`. Install the runtime first, then the package. Follow [Mac setup](mac/INSTALL.md) to enable the devices.
+- **OpenRooms-macOS-vX.Y.Z.pkg** includes the Mac app, its private media runtime, the virtual camera and the audio driver. Follow [Mac setup](mac/INSTALL.md) to enable the devices.
 
 Complete [Apple signing setup](mac/README.md#github-signing-setup) once. In [Actions → Build and release](https://github.com/stephenson/openrooms/actions/workflows/ci.yml), choose **Run workflow** on `main` and enter a new version such as `1.2.3`. Let the workflow create the tag and release. It publishes only after both builds succeed and all files upload. If an upload fails, check for an incomplete draft before retrying.
 
@@ -54,7 +54,7 @@ Use a Pi 5 (4 GB), active cooling, a dedicated 27 W supply, a 32 GB or larger mi
 1. Install Raspberry Pi OS **Desktop** 64-bit (Trixie) using Raspberry Pi Imager. Configure the Wi-Fi country, office Wi-Fi credentials and a unique hostname such as `rooms-cph`. Use a dedicated desktop account with labwc auto-login, disable screen blanking and set the display to 1920×1080. The installer needs sudo for packages only.
 2. Use **5 GHz Wi-Fi** on both devices and test the signal in the final mounting position. Keep the Pi clear of the metal back of the TV. The office network must allow wireless clients to communicate on TCP 8443 and direct WebRTC UDP ports. Bonjour uses multicast UDP 5353. Keep guest networks isolated. Never expose the receiver to the internet.
 3. Plug in the devices. Copy the `pi` directory to the Pi. From its parent directory run `./pi/install.sh` as the desktop user, **without sudo**. Enter a unique room name and save the admin key in a password manager. The installer detects Wi-Fi and devices and configures startup. Rerunning it keeps existing settings, certificates and keys. If you already have an office CA, provision the certificate as described below before running the installer.
-4. Otherwise the installer creates a self-signed certificate valid for one year. Follow its fingerprint comparison and trust instructions on each Mac. Never copy the private key, bypass browser warnings or disable TLS verification. Replace the certificate before expiry.
+4. Otherwise the installer creates a self-signed certificate valid for one year. Update the Pi before using the new Mac app so the TV shows the room ID. Replace the certificate before expiry. Never copy the private key, bypass browser warnings or disable TLS verification.
 5. Open the printed URL, for example `https://rooms-cph.local:8443/admin`. Sign in with the admin key, select the devices and choose **Save and restart**. Renaming a room does not change its hostname. Device tests use the saved settings and show a notice on the TV. They check capture and playback, not sound quality. The receiver refuses changes and tests during meetings. To rotate the key, remove `~/.config/rooms/admin.key` on the Pi and rerun the installer.
 
 ## Pair a Bluetooth speakerphone
@@ -108,7 +108,7 @@ After reboot the TV should show a six-digit code that changes every two minutes.
 
 ## Use the Mac
 
-Follow the [Mac build instructions](mac/README.md), [audio installation](mac/Audio/README.md) and [camera activation](mac/Camera/README.md). The camera requires Apple signing and local approval. Allow Local Network access and verify the room certificate from the Mac with `curl https://rooms-cph.local:8443/status` using your actual hostname. Don’t disable certificate validation.
+Follow [Mac setup](mac/INSTALL.md). For a self-signed receiver, compare the five groups on the Mac with the room ID on the TV before confirming. The app remembers the full SHA-256 certificate digest for that hostname and port. A replacement certificate requires a new comparison. This does not change Keychain or grant browser trust for the admin or download pages.
 
 Select the room in the menu bar and enter the code on its TV. Five wrong attempts in a minute lock pairing for up to a minute. In conference mode select the room camera, microphone **and** speaker in the meeting app. Sharing on the TV does not automatically share with remote participants.
 

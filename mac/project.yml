@@ -49,7 +49,6 @@ targets:
         com.apple.developer.system-extension.install: true
         com.apple.security.application-groups:
           - $(TeamIdentifierPrefix)inc.phone.rooms
-        com.apple.security.cs.disable-library-validation: true
         com.apple.security.device.audio-input: true
         com.apple.security.device.camera: true
     settings:
@@ -62,15 +61,18 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: PhoneRooms/WebRTC/PhoneRooms-Bridging-Header.h
         CLANG_WARN_DOCUMENTATION_COMMENTS: false
         CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER: false
-        FRAMEWORK_SEARCH_PATHS:
-          - $(inherited)
-          - /Library/Frameworks
+        LIBRARY_SEARCH_PATHS:
+          - /Library/Frameworks/GStreamer.framework/Versions/Current/lib
         HEADER_SEARCH_PATHS:
           - /Library/Frameworks/GStreamer.framework/Headers
         LD_RUNPATH_SEARCH_PATHS:
           - $(inherited)
           - "@executable_path/../Frameworks"
-          - /Library/Frameworks
         OTHER_LDFLAGS:
-          - -framework
-          - GStreamer
+          - -lgstapp-1.0
+          - -lgstvideo-1.0
+          - -lgstwebrtc-1.0
+          - -lgstsdp-1.0
+          - -lgstreamer-1.0
+          - -lgobject-2.0
+          - -lglib-2.0

@@ -16,7 +16,8 @@ def font(size, weight):
 
 
 class Display:
-    def __init__(self, install_url):
+    def __init__(self, install_url, room_id):
+        self.room_id = room_id
         qr = qrcode.QRCode()
         qr.add_data(install_url)
         self.modules = qr.get_matrix()
@@ -72,9 +73,10 @@ class Display:
                          border_radius=48 + spread)
         pg.draw.rect(self.canvas, 'white', card, border_radius=48)
         pg.draw.rect(self.canvas, RULE, card, 2, border_radius=48)
-        self.label('Enter this code', 710, 732, 36, MUTED)
+        self.label('Enter this code', 710, 704, 36, MUTED)
         for i, digit in enumerate(code):
-            self.label(digit, 467 + i * 86 + (56 if i >= 3 else 0), 832, 122)
+            self.label(digit, 467 + i * 86 + (56 if i >= 3 else 0), 802, 122)
+        self.label(f'Room ID: {self.room_id}', 710, 904, 32, MUTED, limit=720)
         pg.draw.line(self.canvas, RULE, (1106, 692), (1106, 916), 2)
         self.label('Get the Mac app', 1356, 700, 32, MUTED)
         step = 225 // len(self.modules)

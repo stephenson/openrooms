@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import hashlib
 import hmac
 import logging
 import os
@@ -189,7 +190,10 @@ async def serve(args):
     tls.load_cert_chain(args.cert, args.key)
     host = socket.gethostname().split('.')[0]
     install_url = os.getenv('INSTALL_URL', '')
-    display = Display(install_url or f'https://{host}.local:{args.port}/install')
+    leaf = Path(args.cert).read_text().split('-----END CERTIFICATE-----', 1)[0] + '-----END CERTIFICATE-----'
+    digest = hashlib.sha256(ssl.PEM_cert_to_DER_cert(leaf)).hexdigest().upper()
+    room_id = ' '.join(digest[i:i + 4] for i in range(0, 20, 4))
+    display = Display(install_url or f'https://{host}.local:{args.port}/install', room_id)
     display.offline(args.name)
     while not (address := address_for(args.interface)):
         if not display.poll():

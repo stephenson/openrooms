@@ -30,6 +30,7 @@ struct RoomRTC {
 
 static const char *required_elements[] = {
     "webrtcbin", "nicesrc", "dtlssrtpenc", "appsrc", "appsink", "vtenc_h264", "h264parse", "rtph264pay",
+    "rtph264depay", "vtdec", "rtpopusdepay", "rtpbin", "srtpdec", "dtlssrtpdec", "nicesink",
     "opusenc", "opusdec", "rtpopuspay", "decodebin", "videoconvert", "videoscale", "audioconvert", "audioresample", NULL,
 };
 

@@ -1,4 +1,61 @@
-import Foundation
+import AppKit
+import CryptoKit
+import Security
+
+private final class RoomTrust: NSObject, URLSessionTaskDelegate {
+    let endpoint: URL
+    let interactive: Bool
+
+    init(endpoint: URL, interactive: Bool) {
+        self.endpoint = endpoint
+        self.interactive = interactive
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? { nil }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge) async
+        -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        let space = challenge.protectionSpace
+        guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+              space.host.lowercased() == endpoint.host()?.lowercased(), space.port == endpoint.port,
+              let trust = space.serverTrust,
+              let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate], let leaf = chain.first
+        else { return (.cancelAuthenticationChallenge, nil) }
+        let key = "roomCertificate:\(space.host.lowercased()):\(space.port)"
+        let digest = Data(SHA256.hash(data: SecCertificateCopyData(leaf) as Data))
+        let saved = UserDefaults.standard.data(forKey: key)
+        if SecTrustEvaluateWithError(trust, nil), saved == nil {
+            return (.performDefaultHandling, nil)
+        }
+        guard chain.count == 1, SecCertificateCopyNormalizedIssuerSequence(leaf) == SecCertificateCopyNormalizedSubjectSequence(leaf),
+              SecTrustSetAnchorCertificates(trust, [leaf] as CFArray) == errSecSuccess,
+              SecTrustSetAnchorCertificatesOnly(trust, true) == errSecSuccess,
+              SecTrustEvaluateWithError(trust, nil) else { return (.cancelAuthenticationChallenge, nil) }
+        if saved != digest {
+            guard interactive, task.originalRequest?.url?.path == "/status",
+                  await Self.confirm(digest, changed: saved != nil) else { return (.cancelAuthenticationChallenge, nil) }
+            UserDefaults.standard.set(digest, forKey: key)
+        }
+        return (.useCredential, URLCredential(trust: trust))
+    }
+
+    @MainActor static func confirm(_ digest: Data, changed: Bool) -> Bool {
+        let groups = stride(from: 0, to: 10, by: 2).map { String(format: "%02X%02X", digest[$0], digest[$0 + 1]) }
+        let alert = NSAlert()
+        alert.icon = NSImage(systemSymbolName: changed ? "exclamationmark.shield" : "checkmark.shield", accessibilityDescription: nil)
+        alert.messageText = changed ? "The room ID has changed" : "Check the room ID"
+        alert.informativeText = "Compare all five groups with the room ID below the six digits on the TV. Cancel if any group differs or the ID is missing."
+        let label = NSTextField(labelWithString: groups.joined(separator: " "))
+        label.font = .monospacedSystemFont(ofSize: 17, weight: .medium)
+        label.sizeToFit()
+        alert.accessoryView = label
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "IDs match")
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+}
 
 struct RoomStatus: Decodable {
     let name: String
@@ -30,16 +87,21 @@ enum RoomClientError: LocalizedError, Equatable {
     }
 }
 
-struct RoomClient: Sendable {
+final class RoomClient: Sendable {
     let baseURL: URL
     private let session: URLSession
 
-    init(baseURL: URL) {
+    init(baseURL: URL, interactive: Bool = false) {
         self.baseURL = baseURL
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
         configuration.waitsForConnectivity = false
-        session = URLSession(configuration: configuration)
+        configuration.urlCredentialStorage = nil
+        session = URLSession(configuration: configuration, delegate: RoomTrust(endpoint: baseURL, interactive: interactive), delegateQueue: nil)
+    }
+
+    deinit {
+        session.finishTasksAndInvalidate()
     }
 
     func status() async throws -> RoomStatus {

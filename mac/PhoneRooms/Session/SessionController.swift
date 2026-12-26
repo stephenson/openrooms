@@ -91,7 +91,10 @@ final class SessionController: ObservableObject {
             try RoomPeer.initialize()
             let baseURL = try await RoomAddress.baseURL(for: room)
             try ensureCurrent(generation)
-            let client = RoomClient(baseURL: baseURL)
+            let client = RoomClient(baseURL: baseURL, interactive: true)
+            phase = .connecting
+            let status = try await client.status()
+            try ensureCurrent(generation)
             var capture: ScreenCapture?
             var hevc = false
             if mode.sharesScreen {
@@ -102,8 +105,6 @@ final class SessionController: ObservableObject {
                     await teardown()
                     return
                 }
-                let status = try await client.status()
-                try ensureCurrent(generation)
                 hevc = status.hevc == true
                 capture = ScreenCapture(filter: filter, share4K: status.share4K ?? UserDefaults.standard.bool(forKey: "Share4K"))
             }

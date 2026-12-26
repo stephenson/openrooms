@@ -83,6 +83,13 @@ final class RoomPeer: @unchecked Sendable {
     private let retainedCallbacks: Unmanaged<Callbacks>
 
     static func initialize() throws {
+        guard let plugins = Bundle.main.builtInPlugInsURL?.path else {
+            throw RoomPeerError.media("The app is missing its media plug-ins. Reinstall Phone Rooms.")
+        }
+        setenv("GST_PLUGIN_SYSTEM_PATH_1_0", plugins, 1)
+        setenv("GST_PLUGIN_PATH_1_0", "", 1)
+        setenv("GST_REGISTRY_FORK", "no", 1)
+        setenv("GST_REGISTRY_1_0", URL.cachesDirectory.appending(path: "inc.phone.rooms-gst.bin").path, 1)
         var error = [CChar](repeating: 0, count: 512)
         guard room_rtc_initialize(&error, error.count) else {
             throw RoomPeerError.media(String(cString: error))
