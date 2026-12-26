@@ -27,15 +27,25 @@ targets:
       - path: Camera/RoomCamera.swift
     dependencies:
       - target: RoomCameraExtension
+      - framework: build/sparkle/Sparkle.framework
+        embed: true
     info:
       path: OpenRooms/Info.plist
       properties:
         CFBundleDisplayName: OpenRooms
+        CFBundleIconFile: OpenRooms.icns
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.business
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSUIElement: true
+        SUFeedURL: https://github.com/stephenson/openrooms/releases/latest/download/appcast.xml
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUAllowsAutomaticUpdates: false
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
         NSBonjourServices:
           - _openrooms._tcp
         NSLocalNetworkUsageDescription: OpenRooms finds meeting rooms on the office network.

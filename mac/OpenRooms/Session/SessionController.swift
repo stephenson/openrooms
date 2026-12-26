@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Sparkle
 
 enum SessionMode: String, CaseIterable, Identifiable {
     case screen
@@ -20,9 +21,9 @@ enum SessionMode: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .screen: "Shows your screen or a window on the room display."
-        case .conference: "Shows your screen and lets your video call app use the room camera, microphone and speakers."
-        case .devices: "Lets your video call app use the room camera, microphone and speakers without sharing your screen."
+        case .screen: "Share a screen or window. The room camera and mic stay off."
+        case .conference: "Share a screen or window and use the room camera, mic and speakers."
+        case .devices: "Use the room camera, mic and speakers. Your screen stays private."
         }
     }
 
@@ -36,7 +37,7 @@ enum SessionMode: String, CaseIterable, Identifiable {
 }
 
 @MainActor
-final class SessionController: ObservableObject {
+final class SessionController: NSObject, ObservableObject, SPUUpdaterDelegate, @preconcurrency SPUStandardUserDriverDelegate {
     enum Phase: Equatable {
         case idle
         case picking
@@ -64,7 +65,17 @@ final class SessionController: ObservableObject {
     private var reconnectDeadline: Task<Void, Never>?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
-    init() {
+    private var updates: SPUStandardUpdaterController?
+    @Published private(set) var canCheckForUpdates = false
+    @Published private(set) var updateAvailable = false
+
+    override init() {
+        super.init()
+        if let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, !key.isEmpty {
+            let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
+            updates = controller
+            controller.updater.publisher(for: \.canCheckForUpdates).assign(to: &$canCheckForUpdates)
+        }
         camera.activate()
         let workspace = NSWorkspace.shared.notificationCenter
         for name in [
@@ -77,6 +88,38 @@ final class SessionController: ObservableObject {
         observe(DistributedNotificationCenter.default(), Notification.Name("com.apple.screenIsLocked"))
     }
 
+    func checkForUpdates() {
+        guard phase == .idle, canCheckForUpdates else { return }
+        NSApp.keyWindow?.close()
+        updates?.checkForUpdates(nil)
+    }
+
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool {
+        false
+    }
+
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        updateAvailable = !handleShowingUpdate
+    }
+
+    func standardUserDriverWillFinishUpdateSession() {
+        updateAvailable = false
+    }
+
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        guard phase == .idle else { throw CancellationError() }
+    }
+
+    func updater(_ updater: SPUUpdater, shouldProceedWithUpdate updateItem: SUAppcastItem, updateCheck: SPUUpdateCheck) throws {
+        guard phase == .idle else { throw CancellationError() }
+    }
+
+    func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool {
+        phase == .idle
+    }
+
     func connect(room: Room, code: String, mode: SessionMode) async {
         message = nil
         if phase == .needsCode, self.room?.id == room.id, self.mode == mode, offer != nil {
@@ -87,12 +130,12 @@ final class SessionController: ObservableObject {
         let generation = self.generation
         self.room = room
         self.mode = mode
+        phase = .connecting
         do {
             try RoomPeer.initialize()
             let baseURL = try await RoomAddress.baseURL(for: room)
             try ensureCurrent(generation)
             let client = RoomClient(baseURL: baseURL, interactive: true)
-            phase = .connecting
             let status = try await client.status()
             try ensureCurrent(generation)
             var capture: ScreenCapture?

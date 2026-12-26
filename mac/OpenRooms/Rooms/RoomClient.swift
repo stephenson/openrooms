@@ -45,7 +45,7 @@ private final class RoomTrust: NSObject, URLSessionTaskDelegate {
         let alert = NSAlert()
         alert.icon = NSImage(systemSymbolName: changed ? "exclamationmark.shield" : "checkmark.shield", accessibilityDescription: nil)
         alert.messageText = changed ? "The room ID has changed" : "Check the room ID"
-        alert.informativeText = "Compare all five groups with the room ID below the six digits on the TV. Cancel if any group differs or the ID is missing."
+        alert.informativeText = "Find the Room ID below the code on the room display. Cancel if it’s missing or any of the five groups differ."
         let label = NSTextField(labelWithString: groups.joined(separator: " "))
         label.font = .monospacedSystemFont(ofSize: 17, weight: .medium)
         label.sizeToFit()

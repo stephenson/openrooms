@@ -9,22 +9,35 @@ struct MenuView: View {
     @State private var hostname = ""
     @State private var addingHost = false
     @State private var hostProblem: String?
+    @State private var showNetworkHint = false
+    @FocusState private var enteringCode: Bool
 
     private var allRooms: [Room] { browser.rooms + browser.manualRooms }
     private var selectedRoom: Room? { allRooms.first { $0.id == selectedRoomID } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("OpenRooms")
-                .font(.headline)
+            HStack(spacing: 8) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable().frame(width: 34, height: 34)
+                Text("OpenRooms").font(.headline)
+                Spacer()
+                if (selectedRoom ?? session.room) != nil && session.phase != .live {
+                    Button("Change room") {
+                        selectedRoomID = nil
+                        code = ""
+                        Task { await session.stop() }
+                    }
+                    .buttonStyle(.link)
+                    .disabled(session.phase == .connecting || session.phase == .picking)
+                }
+            }
             if session.phase == .live, let room = session.room {
                 live(room)
+            } else if let room = selectedRoom ?? session.room {
+                pairing(room)
             } else {
                 roomList
-                if let room = selectedRoom {
-                    Divider()
-                    pairing(room)
-                }
             }
             if let message = session.message {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -34,8 +47,12 @@ struct MenuView: View {
             }
             Divider()
             HStack {
+                Button(session.updateAvailable ? "Update Available…" : "Check for Updates…") { session.checkForUpdates() }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(session.updateAvailable ? Color.accentColor : Color.primary)
+                    .disabled(session.phase != .idle || !session.canCheckForUpdates)
                 Spacer()
-                Button("Quit OpenRooms") {
+                Button("Quit") {
                     Task {
                         await session.stop()
                         NSApp.terminate(nil)
@@ -44,11 +61,16 @@ struct MenuView: View {
                 .buttonStyle(.borderless)
             }
         }
-        .padding(14)
-        .frame(width: 320)
+        .padding(16)
+        .frame(width: 354)
         .onAppear { browser.start() }
         .onChange(of: session.phase) { _, phase in
-            if phase == .live { code = "" }
+            if phase == .live || phase == .needsCode { code = "" }
+            if phase == .needsCode { enteringCode = true }
+            if phase == .live { selectedRoomID = nil }
+        }
+        .onChange(of: selectedRoom?.id) { _, id in
+            if id == nil && session.phase == .idle { selectedRoomID = nil; code = "" }
         }
         .task { await browser.refreshManualRooms() }
     }
@@ -60,11 +82,15 @@ struct MenuView: View {
                     .foregroundStyle(.green)
                     .font(.title2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(session.mode.sharesScreen ? "Sharing to \(room.name)" : "Connected to \(room.name)")
-                    Text(session.mode.title)
+                    Text(room.name).font(.title3.bold())
+                    Text(session.mode.sharesScreen ? "Sharing your screen or window" : "Connected · Screen private")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+            }
+            if session.mode.usesRoomDevices {
+                Label("Room camera and microphone active", systemImage: "video.fill")
+                    .font(.callout)
             }
             Button(role: .destructive) {
                 Task { await session.stop() }
@@ -79,24 +105,34 @@ struct MenuView: View {
 
     private var roomList: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Rooms nearby")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text("Choose a room").font(.title3.bold())
             if allRooms.isEmpty {
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(browser.problem ?? "Looking for rooms…")
+                    if browser.problem == nil && !showNetworkHint { ProgressView().controlSize(.small) }
+                    Text(browser.problem ?? (showNetworkHint ? "No rooms found. Check that your Mac is on the same network as the room, or add it by hostname." : "Looking for rooms on this network…"))
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 4)
+                .task {
+                    showNetworkHint = false
+                    try? await Task.sleep(for: .seconds(5))
+                    if !Task.isCancelled { showNetworkHint = true }
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: 2) {
+                        ForEach(allRooms) { room in roomRow(room) }
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: 260)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(allRooms) { room in
-                roomRow(room)
-            }
-            DisclosureGroup("Connect by hostname", isExpanded: $addingHost) {
+            DisclosureGroup("Add by hostname", isExpanded: $addingHost) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        TextField("room-1.office.example", text: $hostname)
+                        TextField("room.local", text: $hostname)
                             .textFieldStyle(.roundedBorder)
                             .onSubmit(addHost)
                         Button("Add", action: addHost)
@@ -115,9 +151,8 @@ struct MenuView: View {
     }
 
     private func roomRow(_ room: Room) -> some View {
-        let selected = room.id == selectedRoomID
-        return Button {
-            selectedRoomID = selected ? nil : room.id
+        Button {
+            selectedRoomID = room.id
             code = ""
             session.message = nil
         } label: {
@@ -137,12 +172,14 @@ struct MenuView: View {
                     Text("In use")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 8)
-            .padding(.vertical, 6)
+            .padding(.vertical, 10)
             .contentShape(Rectangle())
-            .background(selected ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(room.busy ? "\(room.name), in use" : room.name)
@@ -158,14 +195,17 @@ struct MenuView: View {
         let busy = session.phase == .picking || session.phase == .connecting
         let retry = session.phase == .needsCode && session.room?.id == room.id && session.mode == mode
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Enter the code shown on the \(room.name) screen")
-                .font(.callout)
-            TextField("000000", text: $code)
+            Text(room.name).font(.title3.bold())
+            Text(room.busy ? "This room is in use." : "Enter the six digits on the room display.")
+                .foregroundStyle(.secondary)
+            TextField("Room code", text: $code, prompt: Text("000 000"))
                 .font(.system(size: 22, weight: .medium, design: .monospaced))
                 .multilineTextAlignment(.center)
                 .textFieldStyle(.roundedBorder)
+                .focused($enteringCode)
+                .onAppear { enteringCode = true }
                 .onChange(of: code) { _, newValue in
-                    let digits = String(newValue.filter(\.isNumber).prefix(6))
+                    let digits = String(newValue.filter { $0.isASCII && $0.isNumber }.prefix(6))
                     if digits != newValue { code = digits }
                 }
                 .disabled(busy)
@@ -180,10 +220,6 @@ struct MenuView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                if session.phase == .needsCode {
-                    Button("Cancel") { Task { await session.stop() } }
-                        .controlSize(.large)
-                }
                 Button {
                     Task { await session.connect(room: room, code: code, mode: mode) }
                 } label: {
@@ -196,7 +232,7 @@ struct MenuView: View {
                 .controlSize(.large)
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-                .disabled(code.count != 6 || busy)
+                .disabled(code.count != 6 || busy || room.busy)
             }
         }
     }

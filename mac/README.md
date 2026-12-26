@@ -39,5 +39,21 @@ Add these secrets to the `release` environment only, never as repository secrets
 | `APP_PROFILE`, `CAMERA_PROFILE` | Base64 of the respective `.provisionprofile` files |
 | `APPLE_ID`, `APPLE_TEAM_ID` | Apple account email and matching developer team ID |
 | `APPLE_APP_PASSWORD` | App-specific password for Apple notarization |
+| `SPARKLE_PRIVATE_KEY` | Base64 of a dedicated 32-byte Sparkle Ed25519 seed. Keep the same key for every release. |
+
+After running `./build.sh mac`, generate a dedicated key once on a trusted Mac. These commands keep the original in Keychain and remove the temporary export after upload:
+
+```sh
+(
+  set -eu
+  dir=$(mktemp -d)
+  trap 'rm -rf "$dir"' EXIT
+  mac/build/sparkle/bin/generate_keys --account openrooms
+  mac/build/sparkle/bin/generate_keys --account openrooms -x "$dir/key"
+  gh secret set SPARKLE_PRIVATE_KEY --repo stephenson/openrooms --env release < "$dir/key"
+)
+```
+
+Back up the key securely. Losing it requires a manual reinstall for existing users. The build derives the public key, signs the stapled package and `appcast.xml`, and verifies both signatures. Sparkle reads the feed from the latest GitHub release and compares `CFBundleVersion` with the workflow run number. CI test builds use a disposable signing key and cannot accept production updates.
 
 `APPLE_TEAM_ID` must be `WVGZDYAYU6`, and both identities must be issued to Mindful Software ApS. Use `base64 -i file | gh secret set SECRET_NAME --repo stephenson/openrooms --env release` from the Mac that holds the identities for each binary file. Set the other secrets through GitHub settings. Delete the export file after upload. Pull requests and test builds use the `mac-test` environment and receive none of these secrets. Launch a new [signed run](../README.md#download-the-installers) for each upgrade so the app and camera receive a higher build number. The workflow checks both CPU architectures and signatures, waits for Apple notarization and validates the stapled package before upload.

@@ -9,3 +9,9 @@ Download `OpenRooms-macOS-vX.Y.Z.pkg` from the [latest release](https://github.c
 5. In your meeting app, select OpenRooms Camera and OpenRooms Audio for both input and output. Keep your usual speakers and microphone as the Mac system defaults.
 
 Disconnect in OpenRooms when you leave. In Conference and Devices only, the room microphone and camera can keep transmitting to your Mac after you mute or close the meeting app.
+
+## Updates
+
+If you have 0.1.0, install the first release with Sparkle manually. After that, OpenRooms checks GitHub automatically while the app is running and disconnected. Choose **Update Available…** in the menu bar to review an update, or **Check for Updates…** to check now.
+
+Quit your meeting apps before selecting **Install Update**. macOS asks for administrator authorization because the package includes the audio driver. Restart your Mac after installation to load the updated driver.

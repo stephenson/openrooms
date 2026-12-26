@@ -28,12 +28,15 @@ bash -n install
 [[ $(cat OpenRooms-Mac/VERSION) == "$RELEASE_VERSION" ]]
 cp OpenRooms-Mac/OpenRooms.pkg "$mac"
 test -s "$mac"
-sha256sum "$mac" "$pi" install > SHA256SUMS
+cp OpenRooms-Mac/appcast.xml appcast.xml
+grep -Fq "url=\"https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$mac\"" appcast.xml
+files=("$mac" "$pi" install appcast.xml)
+sha256sum "${files[@]}" > SHA256SUMS
 gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
-  --title "OpenRooms $tag" --generate-notes "$mac" "$pi" install SHA256SUMS
+  --title "OpenRooms $tag" --generate-notes "${files[@]}" SHA256SUMS
 id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "$drafts")
 [[ $id =~ ^[0-9]+$ ]]
-sha256sum "$mac" "$pi" install SHA256SUMS | awk '{print $2, "sha256:" $1}' | sort > expected
+sha256sum "${files[@]}" SHA256SUMS | awk '{print $2, "sha256:" $1}' | sort > expected
 gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[] | "\(.name) \(.digest)"' | sort > uploaded
 if ! cmp -s expected uploaded; then
   echo "Uploaded assets do not match the build. Delete draft $id and retry." >&2
