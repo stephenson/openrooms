@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import importlib.util
 import os
 import re
 import subprocess
@@ -10,6 +11,8 @@ from tempfile import NamedTemporaryFile
 from aiohttp import web
 
 from speakerphone import FAILURES
+
+SENTRY_DSN = os.getenv('OPENROOMS_SENTRY_DSN', '')
 
 
 def hardware():
@@ -64,6 +67,8 @@ def check_device(device, settings, ports):
 
 
 def add_pages(app, room, config, settings):
+    settings['SHARE_ERROR_REPORTS'] = 'yes' if os.getenv('SHARE_ERROR_REPORTS') == 'yes' else 'no'
+    reporting_available = bool(SENTRY_DSN) and importlib.util.find_spec('sentry_sdk') is not None
     key = (config / 'admin.key').read_text().strip()
     if len(key) < 32:
         raise ValueError('Invalid admin key. Run the installer again.')
@@ -93,6 +98,7 @@ def add_pages(app, room, config, settings):
             if request.path == '/admin/bluetooth':
                 return web.json_response(dict(room.speakerphone.status(room.busy), updates=updates), headers=headers)
             return web.json_response(dict(settings=settings, devices=hardware(), busy=room.busy, updates=updates,
+                                          reportingAvailable=reporting_available,
                                           signal=signal(settings['INTERFACE']), package=package.is_file()), headers=headers)
         if request.content_type != 'application/json':
             raise web.HTTPUnsupportedMediaType()
@@ -134,6 +140,8 @@ def add_pages(app, room, config, settings):
             if (len(url) > 120 or values['INTERFACE'] != settings['INTERFACE']
                     or values['CAMERA_SIZE'] not in ('1280x720', '1920x1080')
                     or values['SHARE_4K'] not in ('yes', 'no')
+                    or values['SHARE_ERROR_REPORTS'] not in ('yes', 'no')
+                    or (values['SHARE_ERROR_REPORTS'] == 'yes' and not reporting_available)
                     or any(values[k] != settings[k] and values[k] not in options for k, options in hardware().items())):
                 raise web.HTTPBadRequest(text='Check the settings and refresh to see connected devices.')
             with NamedTemporaryFile('w', dir=config, delete=False) as temp:

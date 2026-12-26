@@ -3,7 +3,10 @@ import SwiftUI
 @main
 struct OpenRoomsApp: App {
     init() {
-        guard CommandLine.arguments.contains("--check-media") else { return }
+        guard CommandLine.arguments.contains("--check-media") else {
+            Diagnostics.start()
+            return
+        }
         Task.detached {
             do {
                 try RoomPeer.initialize()

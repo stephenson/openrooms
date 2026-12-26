@@ -9,6 +9,7 @@ struct MenuView: View {
     @State private var hostname = ""
     @State private var addingHost = false
     @State private var hostProblem: String?
+    @AppStorage("ShareErrorReports") private var shareErrorReports = false
 
     private var allRooms: [Room] { browser.rooms + browser.manualRooms }
     private var selectedRoom: Room? { allRooms.first { $0.id == selectedRoomID } }
@@ -33,6 +34,18 @@ struct MenuView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Divider()
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Help improve OpenRooms by sharing error reports", isOn: $shareErrorReports)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .disabled(Diagnostics.dsn.isEmpty)
+                    .onChange(of: shareErrorReports) { Diagnostics.start() }
+                Text(Diagnostics.dsn.isEmpty ? "No Sentry project configured." : "Sentry receives crash and error details, never meeting audio, video or screen content.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Spacer()
                 Button("Quit OpenRooms") {

@@ -56,6 +56,7 @@ ditto 'build/Build/Products/Release/OpenRooms.app' "$app"
 ditto Audio/build/RoomAudio.driver "$driver"
 python3 bundle-media.py "$app"
 if [[ $1 == mac ]]; then
+  codesign --force --sign - "$app/Contents/Frameworks/Sentry.framework"
   codesign --force --sign - "$camera"
   codesign --force --sign - "$app"
 else

@@ -237,6 +237,7 @@ private final class ActivationDelegate: NSObject, OSSystemExtensionRequestDelega
     }
 
     func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
+        Diagnostics.report("Activate camera extension", error)
         logger.error("Room camera activation failed: \(error.localizedDescription)")
     }
 }

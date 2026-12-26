@@ -18,11 +18,47 @@ from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf
 
 import updates
-from admin import add_pages
+from admin import SENTRY_DSN, add_pages
 from display import Display
 from media import Devices, Peer, probe_hevc
 from speakerphone import Speakerphone
 from wayland import WaylandWindow
+
+
+def error_report(event, hint):
+    report = {key: event[key] for key in ('event_id', 'timestamp', 'platform', 'level', 'release') if key in event}
+    if exceptions := event.get('exception', {}).get('values'):
+        for exception in exceptions:
+            exception.pop('value', None)
+            exception.pop('mechanism', None)
+            for frame in exception.get('stacktrace', {}).get('frames', []):
+                frame.pop('abs_path', None)
+                frame['filename'] = Path(frame.get('filename') or '').name
+        report['exception'] = {'values': exceptions}
+    elif (record := hint.get('log_record')) and getattr(record, 'failure', None) in ('media', 'update'):
+        report['message'] = f'Room {record.failure} failed'
+    else:
+        return None
+    return report
+
+
+def start_reporting():
+    if os.getenv('SHARE_ERROR_REPORTS') != 'yes' or not SENTRY_DSN:
+        return
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.atexit import AtexitIntegration
+        from sentry_sdk.integrations.excepthook import ExcepthookIntegration
+        from sentry_sdk.integrations.logging import LoggingIntegration
+
+        version_file = Path(__file__).with_name('VERSION')
+        version = version_file.read_text().strip() if version_file.exists() else 'dev'
+        sentry_sdk.init(dsn=SENTRY_DSN, release=f'openrooms-pi@{version}', default_integrations=False,
+                        integrations=[AtexitIntegration(), ExcepthookIntegration(), LoggingIntegration(level=None)],
+                        include_local_variables=False, include_source_context=False, send_default_pii=False,
+                        auto_session_tracking=False, before_send=error_report)
+    except (ImportError, OSError, ValueError):
+        logging.warning('Sentry unavailable. Check the DSN and install python3-sentry-sdk.')
 
 
 class Room:
@@ -265,4 +301,6 @@ if __name__ == '__main__':
     parser.add_argument('--camera-size', choices=['1280x720', '1920x1080'], default='1280x720')
     parser.add_argument('--audio', required=True)
     logging.basicConfig(level=logging.INFO)
-    asyncio.run(serve(parser.parse_args()))
+    args = parser.parse_args()
+    start_reporting()
+    asyncio.run(serve(args))

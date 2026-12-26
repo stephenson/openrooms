@@ -36,9 +36,9 @@ button[type=submit]{background:#171b1d;color:white;border-color:#171b1d}button[t
 #updates dt{color:#535f63}#updates dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #updates .pair{align-items:center;flex-wrap:wrap}
 #updates .auto{border-top:1px solid var(--line);margin-top:20px;padding-top:18px;justify-content:space-between}
-#automatic{appearance:none;flex:none;width:40px;height:24px;min-height:0;margin:0;padding:3px;border:0;border-radius:20px;background:#818a8d;cursor:pointer}
-#automatic:checked{background:#188744}#automatic:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
-#automatic:checked:before{margin-left:auto}#automatic:focus-visible{outline-offset:2px}
+input[role=switch]{appearance:none;flex:none;width:40px;height:24px;min-height:0;margin:0;padding:3px;border:0;border-radius:20px;background:#818a8d;cursor:pointer}
+input[role=switch]:checked{background:#188744}input[role=switch]:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
+input[role=switch]:checked:before{margin-left:auto}input[role=switch]:focus-visible{outline-offset:2px}
 #updates input[type=time]{min-width:0;appearance:none}
 #updates button{padding-inline:14px}#updates .primary{background:#171b1d;color:white;border-color:#171b1d}
 #updates .primary:hover:enabled{background:#374246}#updateMessage{color:#167338}#updateMessage.warning{color:#a53c00}
@@ -99,6 +99,10 @@ footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
       <p><button type="button" data-action="schedule" hidden>Save schedule</button></p>
     </div>
   </section>
+  <section><div><h2>Error reports</h2><p>Sentry receives error details, never meeting audio, video or screen content.</p></div>
+    <div><label class="pair">Help improve OpenRooms by sharing error reports<input id="reports" type="checkbox" role="switch"></label>
+      <small id="reportProblem" hidden>This receiver needs a Sentry project and the Python SDK to share reports.</small></div>
+  </section>
   <footer><button type="button" data-action="restart">Restart room</button><button type="submit">Save and restart</button></footer>
 </form>
 <div id="notice" role="status"></div>
@@ -150,6 +154,9 @@ function availability(inUse) {
 }
 function show(info) {
   saved = info.settings
+  $('#reportProblem').hidden = info.reportingAvailable
+  $('#reports').checked = info.reportingAvailable && saved.SHARE_ERROR_REPORTS === 'yes'
+  $('#reports').disabled = !info.reportingAvailable
   updates = info.updates
   editingSchedule = false
   $('#title').textContent = saved.NAME
@@ -270,6 +277,7 @@ $('#logout').onclick = () => location.reload()
 async function run(action, data = {}) {
   if (pending || busy) return
   const values = {...saved, ...Object.fromEntries(new FormData(form))}
+  values.SHARE_ERROR_REPORTS = $('#reports').checked ? 'yes' : 'no'
   if (action === 'restart' && !confirm('Restart this room and discard unsaved changes?')) return
   if (action === 'update' && !confirm('Install the latest update and restart this room? Unsaved changes will be lost.')) return
   pending = action
@@ -321,6 +329,7 @@ async function run(action, data = {}) {
   finally {
     pending = null
     controls.forEach(control => control.disabled = false)
+    $('#reports').disabled = !$('#reportProblem').hidden
     renderBluetooth()
   }
 }

@@ -1,4 +1,8 @@
 name: OpenRooms
+packages:
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa.git
+    revision: 1864341857f35cf8fafa38fb9426bfa021323c8c
 include:
   - path: Camera/project.yml
     relativePaths: true
@@ -27,6 +31,7 @@ targets:
       - path: Camera/RoomCamera.swift
     dependencies:
       - target: RoomCameraExtension
+      - package: Sentry
     info:
       path: OpenRooms/Info.plist
       properties:
