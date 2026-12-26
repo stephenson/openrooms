@@ -190,13 +190,13 @@ class Updater:
             self.room.changed.set()
             asyncio.get_running_loop().call_later(2, self.room.restart.set)
             self.room.display.updating(self.room.name)
-            logging.info('Restarting idle receiver for Rooms %s', update[0])
+            logging.info('Restarting idle receiver for OpenRooms %s', update[0])
             return True
         except (aiohttp.ClientError, OSError, ValueError, KeyError, TypeError, SyntaxError, tarfile.TarError,
                 subprocess.SubprocessError, EOFError) as error:
             self.error = 'Could not update. Check Wi-Fi and GitHub access, then try again.'
             self.retry = time.monotonic() + 3600
-            logging.warning('Rooms update failed (%s). Retrying in one hour.', type(error).__name__)
+            logging.warning('OpenRooms update failed (%s). Retrying in one hour.', type(error).__name__)
             return False
         finally:
             self.running = False
@@ -207,7 +207,7 @@ class Updater:
         rollback = self.root / 'rollback'
         if rollback.is_symlink():
             rollback.unlink()
-            logging.info('Rooms update started successfully')
+            logging.info('OpenRooms update started successfully')
         while True:
             now = time.monotonic()
             if not self.room.busy and now - self.room.idle_since >= 60 and now >= self.retry:

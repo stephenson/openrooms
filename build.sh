@@ -12,8 +12,8 @@ case ${1:-} in
     cp "${files[@]}" dist/pi/
     printf '%s\n' "$RELEASE_VERSION" > dist/pi/VERSION
     files+=(pi/VERSION)
-    tar -czf dist/pi/PhoneRooms-Pi.tar.gz README.md -C dist "${files[@]}"
-    tar -xOf dist/pi/PhoneRooms-Pi.tar.gz pi/install.sh | cmp - pi/install.sh
+    tar -czf dist/pi/OpenRooms-Pi.tar.gz README.md -C dist "${files[@]}"
+    tar -xOf dist/pi/OpenRooms-Pi.tar.gz pi/install.sh | cmp - pi/install.sh
     (cd dist && python3 ../installer/package.py "${files[@]}") > dist/install
     bash -n dist/install
     exit 0
@@ -30,28 +30,29 @@ trap 'rm -rf "$work"' EXIT
 version=${GITHUB_RUN_NUMBER:-1}
 
 if [[ $1 == mac-release ]]; then
-  : "${PHONE_ROOMS_TEAM_ID:?}" "${APP_PROFILE_UUID:?}" "${CAMERA_PROFILE_UUID:?}"
+  : "${OPENROOMS_TEAM_ID:?}" "${APP_PROFILE_UUID:?}" "${CAMERA_PROFILE_UUID:?}"
   : "${SIGN_IDENTITY:?}" "${INSTALLER_IDENTITY:?}" "${NOTARY_PROFILE:?}"
-  signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$SIGN_IDENTITY" "DEVELOPMENT_TEAM=$PHONE_ROOMS_TEAM_ID"
+  signing=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$SIGN_IDENTITY" "DEVELOPMENT_TEAM=$OPENROOMS_TEAM_ID"
+           CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
            "ROOM_APP_PROFILE=$APP_PROFILE_UUID" "ROOM_CAMERA_PROFILE=$CAMERA_PROFILE_UUID" OTHER_CODE_SIGN_FLAGS=--timestamp)
   package_signing=(--sign "$INSTALLER_IDENTITY" --timestamp)
-  package=PhoneRooms.pkg
+  package=OpenRooms.pkg
 else
   signing=(CODE_SIGNING_ALLOWED=NO)
-  package=PhoneRooms-Test.pkg
+  package=OpenRooms-Test.pkg
   export SIGN_IDENTITY=-
 fi
 
 xcodegen generate
-xcodebuild -project PhoneRooms.xcodeproj -scheme PhoneRooms -configuration Release \
+xcodebuild -project OpenRooms.xcodeproj -scheme OpenRooms -configuration Release \
   -derivedDataPath build ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CURRENT_PROJECT_VERSION="$version" MARKETING_VERSION="$RELEASE_VERSION" \
   "${signing[@]}" build
 Audio/scripts/build.sh
 root="$work/root"
-app="$root/Applications/Phone Rooms.app"
-camera="$app/Contents/Library/SystemExtensions/inc.phone.rooms.camera.systemextension"
+app="$root/Applications/OpenRooms.app"
+camera="$app/Contents/Library/SystemExtensions/dk.stephenson.openrooms.camera.systemextension"
 driver="$root/Library/Audio/Plug-Ins/HAL/RoomAudio.driver"
-ditto 'build/Build/Products/Release/Phone Rooms.app' "$app"
+ditto 'build/Build/Products/Release/OpenRooms.app' "$app"
 ditto Audio/build/RoomAudio.driver "$driver"
 python3 bundle-media.py "$app"
 if [[ $1 == mac ]]; then
@@ -63,10 +64,10 @@ fi
 codesign --verify --deep --strict "$app"
 for bundle in "$app" "$camera" "$driver"; do
   codesign --verify --strict "$bundle"
-  [[ $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$RELEASE_VERSION" ]]
+  [[ $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$RELEASE_VERSION" ]] || exit 1
   executable=$(plutil -extract CFBundleExecutable raw "$bundle/Contents/Info.plist")
   archs=$(lipo -archs "$bundle/Contents/MacOS/$executable")
-  [[ $archs == 'x86_64 arm64' || $archs == 'arm64 x86_64' ]]
+  [[ $archs == 'x86_64 arm64' || $archs == 'arm64 x86_64' ]] || exit 1
 done
 
 pkgbuild --analyze --root "$root" "$work/components.plist"
@@ -81,7 +82,7 @@ for component in components:
 path.write_bytes(plistlib.dumps(components))
 PY
 pkgbuild --root "$root" --component-plist "$work/components.plist" --ownership recommended \
-  --install-location / --identifier inc.phone.rooms.installer --version "$RELEASE_VERSION" \
+  --install-location / --identifier dk.stephenson.openrooms.installer --version "$RELEASE_VERSION" \
   ${package_signing[@]+"${package_signing[@]}"} "$work/$package"
 if [[ $1 == mac-release ]]; then
   pkgutil --check-signature "$work/$package"

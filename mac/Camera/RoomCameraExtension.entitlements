@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>$(TeamIdentifierPrefix)inc.phone.rooms</string>
+		<string>$(TeamIdentifierPrefix)dk.stephenson.openrooms</string>
 	</array>
 </dict>
 </plist>

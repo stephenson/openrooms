@@ -81,7 +81,7 @@ echo "Manage this room at https://$host:8443/admin"
 admin="$config/admin.key"
 if [ ! -e "$admin" ]; then
     python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$admin"
-    printf 'Save this new Rooms admin key securely (shown once): '
+    printf 'Save this new OpenRooms admin key securely (shown once): '
     cat "$admin"
 elif [ ! -s "$admin" ]; then
     echo "$admin is empty. Restore it or remove it to generate a new key." >&2
@@ -117,5 +117,5 @@ if [ -n "${WAYLAND_DISPLAY:-}" ]; then
     systemctl --user import-environment WAYLAND_DISPLAY XDG_RUNTIME_DIR
     systemctl --user restart rooms.service
 else
-    echo 'Log into the labwc desktop to start Rooms.'
+    echo 'Log into the labwc desktop to start OpenRooms.'
 fi

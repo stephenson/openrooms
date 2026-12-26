@@ -13,13 +13,13 @@ final class RoomCamera {
         case startFailed(OSStatus)
     }
 
-    static let extensionBundleIdentifier = "inc.phone.rooms.camera"
+    static let extensionBundleIdentifier = "dk.stephenson.openrooms.camera"
     static let deviceUID = "9C6CB980-0CC3-44D9-9877-F8C1C3E728C1"
     static let width = 1920
     static let height = 1080
     static let pixelFormat = kCVPixelFormatType_32BGRA
 
-    private static let logger = Logger(subsystem: "inc.phone.rooms", category: "RoomCamera")
+    private static let logger = Logger(subsystem: "dk.stephenson.openrooms", category: "RoomCamera")
     private static let sinkDirection: UInt32 = 1
 
     private let activationDelegate = ActivationDelegate()
@@ -217,7 +217,7 @@ final class RoomCamera {
 }
 
 private final class ActivationDelegate: NSObject, OSSystemExtensionRequestDelegate {
-    private let logger = Logger(subsystem: "inc.phone.rooms", category: "RoomCamera")
+    private let logger = Logger(subsystem: "dk.stephenson.openrooms", category: "RoomCamera")
 
     func request(
         _ request: OSSystemExtensionRequest,

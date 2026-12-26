@@ -21,7 +21,7 @@ struct Room: Identifiable, Hashable {
 
 @MainActor
 final class RoomBrowser: ObservableObject {
-    static let serviceType = "_phonerooms._tcp"
+    static let serviceType = "_openrooms._tcp"
 
     private static let manualRoomsKey = "manualRooms"
 

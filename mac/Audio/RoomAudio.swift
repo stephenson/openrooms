@@ -11,15 +11,15 @@ nonisolated final class RoomAudio: @unchecked Sendable {
 
         var description: String {
             switch self {
-            case .alreadyStarted: "Room Audio is already started"
-            case .bridgeNotInstalled: "Room Audio driver is not installed (no device with UID \(RoomAudio.bridgeUID))"
-            case .unexpectedSampleRate(let rate): "Room Audio bridge runs at \(rate) Hz instead of 48000 Hz"
+            case .alreadyStarted: "OpenRooms Audio is already started"
+            case .bridgeNotInstalled: "OpenRooms Audio driver is not installed (no device with UID \(RoomAudio.bridgeUID))"
+            case .unexpectedSampleRate(let rate): "OpenRooms Audio bridge runs at \(rate) Hz instead of 48000 Hz"
             case .coreAudio(let call, let status): "\(call) failed with OSStatus \(status)"
             }
         }
     }
 
-    static let bridgeUID = "inc.phone.rooms.bridge"
+    static let bridgeUID = "dk.stephenson.openrooms.bridge"
     static let sampleRate: Float64 = 48_000
 
     private static let deliveryInterval = DispatchTimeInterval.milliseconds(10)
@@ -30,7 +30,7 @@ nonisolated final class RoomAudio: @unchecked Sendable {
     private let lock = NSLock()
     private let receiveLock = NSLock()
     private let running = Atomic<Bool>(false)
-    private let deliveryQueue = DispatchQueue(label: "inc.phone.rooms.audio.playback", qos: .userInitiated)
+    private let deliveryQueue = DispatchQueue(label: "dk.stephenson.openrooms.audio.playback", qos: .userInitiated)
     private let deliveryQueueKey = DispatchSpecificKey<Void>()
     private var device = AudioObjectID(kAudioObjectUnknown)
     private var ioProcID: AudioDeviceIOProcID?

@@ -10,8 +10,8 @@ final class RoomCameraDeviceSource: NSObject, CMIOExtensionDeviceSource, @unchec
     private var sourceStreamSource: RoomCameraStreamSource!
     private var sinkStreamSource: RoomCameraStreamSource!
 
-    private let logger = Logger(subsystem: "inc.phone.rooms.camera", category: "device")
-    private let queue = DispatchQueue(label: "inc.phone.rooms.camera.frames", qos: .userInteractive)
+    private let logger = Logger(subsystem: "dk.stephenson.openrooms.camera", category: "device")
+    private let queue = DispatchQueue(label: "dk.stephenson.openrooms.camera.frames", qos: .userInteractive)
     private let formatDescription: CMVideoFormatDescription
     private let slate: CVPixelBuffer
     private var timer: DispatchSourceTimer?

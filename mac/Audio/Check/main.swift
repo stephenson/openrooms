@@ -252,9 +252,9 @@ final class RemoteSender: @unchecked Sendable {
     }
 }
 
-let roomDevice = device(uid: "inc.phone.rooms.audio")
+let roomDevice = device(uid: "dk.stephenson.openrooms.audio")
 let bridgeDevice = device(uid: RoomAudio.bridgeUID)
-check(roomDevice != kAudioObjectUnknown && isListed(roomDevice), "Room Audio is public", "device \(roomDevice)")
+check(roomDevice != kAudioObjectUnknown && isListed(roomDevice), "OpenRooms Audio is public", "device \(roomDevice)")
 check(bridgeDevice != kAudioObjectUnknown && !isListed(bridgeDevice), "Bridge is hidden", "device \(bridgeDevice)")
 guard roomDevice != kAudioObjectUnknown, bridgeDevice != kAudioObjectUnknown else { exit(1) }
 
@@ -280,15 +280,15 @@ let microphone = meeting.microphone.last(4)
 let speaker = playback.last(4)
 check(
     abs(toneAmplitude(microphone, hz: remoteToneHz) - 0.5) < 0.01 && rms(microphone) > 0.35 && dropouts(microphone) == 0,
-    "receive() reaches the Room Audio microphone", describe(microphone)
+    "receive() reaches the OpenRooms Audio microphone", describe(microphone)
 )
 check(
-    toneAmplitude(microphone, hz: meetingToneHz) < 0.001, "Room Audio speaker does not leak into its microphone",
+    toneAmplitude(microphone, hz: meetingToneHz) < 0.001, "OpenRooms Audio speaker does not leak into its microphone",
     describe(microphone)
 )
 check(
     abs(toneAmplitude(speaker, hz: meetingToneHz) - 0.5) < 0.01 && rms(speaker) > 0.35 && dropouts(speaker) == 0,
-    "Room Audio speaker reaches onPlayback", describe(speaker)
+    "OpenRooms Audio speaker reaches onPlayback", describe(speaker)
 )
 check(
     toneAmplitude(speaker, hz: remoteToneHz) < 0.001, "receive() does not leak into onPlayback", describe(speaker)
@@ -326,7 +326,7 @@ let idleClock = Date()
 wait(5)
 let idleFrames = playback.count - idleStart
 let idleRate = Double(idleFrames) / Date().timeIntervalSince(idleClock)
-check(peak(playback.last(1)) == 0, "onPlayback is silent when nothing plays to Room Audio", "peak \(peak(playback.last(1)))")
+check(peak(playback.last(1)) == 0, "onPlayback is silent when nothing plays to OpenRooms Audio", "peak \(peak(playback.last(1)))")
 check(
     abs(idleRate - sampleRate) < sampleRate * 0.01, "onPlayback keeps its clock while idle",
     String(format: "%.1f frames/s", idleRate)

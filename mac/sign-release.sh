@@ -1,10 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REF:-} == refs/heads/main && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
+[[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REF:-} == refs/heads/main && ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]] || exit 1
 source Release/version.sh
 : "${CERTIFICATE_P12:?}" "${CERTIFICATE_PASSWORD:?}" "${APP_PROFILE:?}" "${CAMERA_PROFILE:?}"
 : "${APPLE_ID:?}" "${APPLE_TEAM_ID:?}" "${APPLE_APP_PASSWORD:?}"
+[[ $APPLE_TEAM_ID == WVGZDYAYU6 ]] || exit 1
 
 work=$(mktemp -d)
 keychain="$work/release.keychain-db"
@@ -36,16 +37,18 @@ install_profile() {
 }
 APP_PROFILE_UUID=$(install_profile "$APP_PROFILE" app)
 CAMERA_PROFILE_UUID=$(install_profile "$CAMERA_PROFILE" camera)
-PHONE_ROOMS_TEAM_ID=$(plutil -extract TeamIdentifier.0 raw "$work/app.plist")
-[[ $PHONE_ROOMS_TEAM_ID == "$APPLE_TEAM_ID" ]]
-[[ $PHONE_ROOMS_TEAM_ID == "$(plutil -extract TeamIdentifier.0 raw "$work/camera.plist")" ]]
+OPENROOMS_TEAM_ID=$(plutil -extract TeamIdentifier.0 raw "$work/app.plist")
+[[ $OPENROOMS_TEAM_ID == "$APPLE_TEAM_ID" ]] || exit 1
+[[ $OPENROOMS_TEAM_ID == "$(plutil -extract TeamIdentifier.0 raw "$work/camera.plist")" ]] || exit 1
+[[ $(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$work/app.plist") == "$APPLE_TEAM_ID.dk.stephenson.openrooms" ]] || exit 1
+[[ $(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$work/camera.plist") == "$APPLE_TEAM_ID.dk.stephenson.openrooms.camera" ]] || exit 1
 security find-identity -v "$keychain" > "$work/identities"
-SIGN_IDENTITY=$(awk -F '"' '/"Developer ID Application: / {print $2; exit}' "$work/identities")
-INSTALLER_IDENTITY=$(awk -F '"' '/"Developer ID Installer: / {print $2; exit}' "$work/identities")
-export APP_PROFILE_UUID CAMERA_PROFILE_UUID PHONE_ROOMS_TEAM_ID SIGN_IDENTITY INSTALLER_IDENTITY
+SIGN_IDENTITY=$(awk -F '"' '/"Developer ID Application: Mindful Software ApS / {print $2; exit}' "$work/identities")
+INSTALLER_IDENTITY=$(awk -F '"' '/"Developer ID Installer: Mindful Software ApS / {print $2; exit}' "$work/identities")
+export APP_PROFILE_UUID CAMERA_PROFILE_UUID OPENROOMS_TEAM_ID SIGN_IDENTITY INSTALLER_IDENTITY
 
-[[ $SIGN_IDENTITY == *"($APPLE_TEAM_ID)" && $INSTALLER_IDENTITY == *"($APPLE_TEAM_ID)" ]]
-export NOTARY_PROFILE=phone-rooms NOTARY_KEYCHAIN="$keychain"
+[[ $SIGN_IDENTITY == *"($APPLE_TEAM_ID)" && $INSTALLER_IDENTITY == *"($APPLE_TEAM_ID)" ]] || exit 1
+export NOTARY_PROFILE=openrooms NOTARY_KEYCHAIN="$keychain"
 xcrun notarytool store-credentials "$NOTARY_PROFILE" --keychain "$keychain" \
   --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD"
 unset CERTIFICATE_P12 CERTIFICATE_PASSWORD APP_PROFILE CAMERA_PROFILE APPLE_ID APPLE_APP_PASSWORD

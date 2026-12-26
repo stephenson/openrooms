@@ -7,7 +7,7 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate, @unchecke
     let width: Int
     let height: Int
     private var stream: SCStream!
-    private let queue = DispatchQueue(label: "inc.phone.rooms.capture")
+    private let queue = DispatchQueue(label: "dk.stephenson.openrooms.capture")
     private let lock = NSLock()
     private var onFrame: ((CVPixelBuffer) -> Void)?
     private var onStop: ((Error?) -> Void)?

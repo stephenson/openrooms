@@ -1,10 +1,10 @@
-# Room Audio for Mac
+# OpenRooms Audio for Mac
 
-Room Audio is the virtual microphone and speaker for the wireless rooms pilot. A meeting app (Zoom, Teams, Meet in a browser) picks **Room Audio** as its microphone and speaker. The rooms Mac app moves that audio to and from the room over the network with `RoomAudio.swift`.
+OpenRooms Audio is the virtual microphone and speaker for the wireless rooms pilot. A meeting app (Zoom, Teams, Meet in a browser) picks **OpenRooms Audio** as its microphone and speaker. The rooms Mac app moves that audio to and from the room over the network with `RoomAudio.swift`.
 
 ```
-network ──receive()──▶ bridge output ──▶ Room Audio microphone ──▶ meeting app
-network ◀─onPlayback── bridge input  ◀── Room Audio speaker    ◀── meeting app
+network ──receive()──▶ bridge output ──▶ OpenRooms Audio microphone ──▶ meeting app
+network ◀─onPlayback── bridge input  ◀── OpenRooms Audio speaker    ◀── meeting app
 ```
 
 ## What gets installed
@@ -13,10 +13,10 @@ network ◀─onPlayback── bridge input  ◀── Room Audio speaker    ◀
 
 | Device | UID | Visible to apps |
 |---|---|---|
-| Room Audio | `inc.phone.rooms.audio` | Yes |
-| Room Audio Bridge | `inc.phone.rooms.bridge` | No (hidden, found by UID) |
+| OpenRooms Audio | `dk.stephenson.openrooms.audio` | Yes |
+| OpenRooms Audio Bridge | `dk.stephenson.openrooms.bridge` | No (hidden, found by UID) |
 
-Audio only crosses between devices, never back into the same device. The bridge output feeds the Room Audio microphone, and the Room Audio speaker feeds the bridge input. A meeting app never hears its own playback, and the network never gets back what it sent.
+Audio only crosses between devices, never back into the same device. The bridge output feeds the OpenRooms Audio microphone, and the OpenRooms Audio speaker feeds the bridge input. A meeting app never hears its own playback, and the network never gets back what it sent.
 
 Both devices share one clock, so the two directions never drift apart. Each input trails the opposite output by 512 frames (10.7 ms, reported as the input stream latency), so a late writer cycle does not cut holes in the audio. When either side stops writing, the other side reads exact zeros.
 
@@ -34,13 +34,13 @@ mac/Audio/scripts/uninstall.sh
 `build.sh` signs ad hoc, which is enough for a Mac you build on. For pilot Macs, sign with a Developer ID and notarize:
 
 ```sh
-SIGN_IDENTITY="Developer ID Application: Phone Inc (TEAMID)" mac/Audio/scripts/build.sh
+SIGN_IDENTITY="Developer ID Application: Your Organization (TEAMID)" mac/Audio/scripts/build.sh
 ditto -c -k --keepParent mac/Audio/build/RoomAudio.driver RoomAudio.zip
 xcrun notarytool submit RoomAudio.zip --keychain-profile <profile> --wait
 xcrun stapler staple mac/Audio/build/RoomAudio.driver
 ```
 
-macOS may switch the system's default input and output to Room Audio right after install, as it does when headphones are plugged in. If the Mac goes quiet, pick the real speakers again in System Settings > Sound. Meeting apps should select Room Audio explicitly.
+macOS may switch the system's default input and output to OpenRooms Audio right after install, as it does when headphones are plugged in. If the Mac goes quiet, pick the real speakers again in System Settings > Sound. Meeting apps should select OpenRooms Audio explicitly.
 
 ## Using RoomAudio.swift
 
@@ -65,9 +65,9 @@ audio.stop()
 
 ## What check.sh verifies
 
-`check.sh` builds `Check/main.swift` with `RoomAudio.swift` and plays the meeting app's part through the public device. It sends a 440 Hz tone through `receive()` and plays a 1 kHz tone to the Room Audio speaker, then checks:
+`check.sh` builds `Check/main.swift` with `RoomAudio.swift` and plays the meeting app's part through the public device. It sends a 440 Hz tone through `receive()` and plays a 1 kHz tone to the OpenRooms Audio speaker, then checks:
 
-- Room Audio is public and the bridge is hidden.
+- OpenRooms Audio is public and the bridge is hidden.
 - The microphone gets 440 Hz at full level and none of the 1 kHz speaker tone.
 - `onPlayback` gets 1 kHz at full level and none of the 440 Hz tone.
 - Both clocks run at 48 kHz, with no dropouts and no sample-time jumps.
