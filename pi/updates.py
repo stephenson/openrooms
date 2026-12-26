@@ -196,7 +196,8 @@ class Updater:
                 subprocess.SubprocessError, EOFError) as error:
             self.error = 'Could not update. Check Wi-Fi and GitHub access, then try again.'
             self.retry = time.monotonic() + 3600
-            logging.warning('OpenRooms update failed (%s). Retrying in one hour.', type(error).__name__)
+            logging.error('OpenRooms update failed (%s). Retrying in one hour.', type(error).__name__,
+                          extra={'failure': 'update'})
             return False
         finally:
             self.running = False

@@ -135,6 +135,7 @@ final class SessionController: ObservableObject {
                 await teardown()
             }
         } catch where generation == self.generation {
+            Diagnostics.report("Prepare room connection", error)
             await teardown()
             message = error.localizedDescription
         } catch {}
@@ -168,6 +169,7 @@ final class SessionController: ObservableObject {
             message = RoomClientError.wrongCode.localizedDescription
             phase = .needsCode
         } catch where generation == self.generation {
+            Diagnostics.report("Start room session", error)
             await teardown()
             message = error.localizedDescription
         } catch {}
@@ -196,6 +198,7 @@ final class SessionController: ObservableObject {
             } catch {
                 failures += 1
                 if failures >= 3 {
+                    Diagnostics.report("Room heartbeat", error)
                     end(because: "Lost the connection to the room.")
                     return
                 }
@@ -214,9 +217,11 @@ final class SessionController: ObservableObject {
             reconnectDeadline = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(5))
                 guard !Task.isCancelled else { return }
+                Diagnostics.report("Room reconnect timeout")
                 self?.end(because: "Lost the connection to the room.")
             }
         case .failed(let reason):
+            Diagnostics.report("Media pipeline failed")
             end(because: reason)
         }
     }

@@ -262,7 +262,7 @@ class Peer:
                 msg = bus.pop_filtered(Gst.MessageType.ERROR | Gst.MessageType.EOS)
                 if msg:
                     if msg.type == Gst.MessageType.ERROR:
-                        logging.error('Room media stopped: %s', msg.parse_error())
+                        logging.error('Room media stopped: %s', msg.parse_error(), extra={'failure': 'media'})
                         if self.hevc and self.video and msg.src.has_as_ancestor(self.video.get_parent()):
                             self.hevc_failed = True
                     break

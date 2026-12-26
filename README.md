@@ -133,9 +133,23 @@ Both ends buffer up to 80 ms of packet jitter and use Opus with 20 ms frames, in
 
 The Pi samples incoming packet loss on each heartbeat. At 1.5%, 4% and 8% loss, it asks the Mac to limit screen sharing to 1080p15, 720p10 and 540p5 respectively. The camera limits are 720p24, 480p15 and 360p5. After three lower-loss samples, OpenRooms restores one step at a time. Loss only on the path from the Pi to the Mac does not trigger these limits.
 
+## Optional Sentry error reports
+
+Reporting is off by default. Each Mac and Pi sends reports only to the Sentry project you configure on that device. You can use a self-hosted Sentry server. Use the project's public HTTPS DSN, never an API token.
+
+The Mac app reports crashes and connection, media and camera activation failures. The receiver reports unhandled Python exceptions, logged exceptions, media errors and failed update attempts. Reports can include the OpenRooms version, error type, operation, numeric codes, stack frames and binary identifiers. The server can see the sender's IP address. OpenRooms does not attach meeting media, screenshots, room names, pairing codes, request bodies or raw logs. The camera extension and audio driver do not run Sentry.
+
+- Mac: quit OpenRooms, run `defaults write dk.stephenson.openrooms SentryDSN -string 'YOUR_HTTPS_DSN'` and reopen the app. To turn it off, quit, run `defaults delete dk.stephenson.openrooms SentryDSN` and reopen.
+- Pi: the installer includes `python3-sentry-sdk`. If you upgraded through automatic updates, install it with `sudo apt-get install python3-sentry-sdk`. Run `systemctl --user edit rooms.service` and add the following lines. Remove them to turn reporting off. Restart with `systemctl --user restart rooms.service` while the room is idle.
+
+```ini
+[Service]
+Environment="OPENROOMS_SENTRY_DSN=YOUR_HTTPS_DSN"
+```
+
 ## Verify before expanding
 
-Run `sudo apt-get install -y python3-pytest python3-pytest-asyncio python3-trustme python3-aiortc python3-av` and `/usr/bin/python3 -m pytest -q pi` from this directory on the receiver. The tests use synthetic devices and an independent aiortc client to exercise HTTPS pairing, simultaneous WebRTC streams with different colors and tones in each direction, packet loss and recovery, screen-only and camera-only video modes, exclusive ownership, expiry and release.
+Run `sudo apt-get install -y python3-pytest python3-pytest-asyncio python3-trustme python3-aiortc python3-av python3-sentry-sdk` and `/usr/bin/python3 -m pytest -q pi` from this directory on the receiver. The tests use synthetic devices and an independent aiortc client to exercise HTTPS pairing, simultaneous WebRTC streams with different colors and tones in each direction, packet loss and recovery, screen-only and camera-only video modes, exclusive ownership, expiry and release.
 
 For the physical pilot, check the following with a remote participant:
 

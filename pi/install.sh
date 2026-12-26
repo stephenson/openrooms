@@ -14,7 +14,7 @@ fi
 
 sudo apt-get update
 sudo apt-get install -y alsa-utils v4l-utils openssl ffmpeg fonts-inter python3-aiohttp python3-ifaddr python3-numpy python3-pygame python3-qrcode python3-zeroconf \
-    bluez pipewire-bin wireplumber libspa-0.2-bluetooth gstreamer1.0-pipewire gstreamer1.0-tools \
+    python3-sentry-sdk bluez pipewire-bin wireplumber libspa-0.2-bluetooth gstreamer1.0-pipewire gstreamer1.0-tools \
     python3-gst-1.0 gir1.2-gst-plugins-bad-1.0 gstreamer1.0-alsa gstreamer1.0-nice gstreamer1.0-libav \
     gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
 

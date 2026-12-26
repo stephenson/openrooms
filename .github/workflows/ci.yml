@@ -34,7 +34,7 @@ jobs:
             python3-aiohttp python3-ifaddr python3-numpy python3-pygame python3-qrcode python3-zeroconf \
             python3-gst-1.0 gir1.2-gst-plugins-bad-1.0 gstreamer1.0-nice gstreamer1.0-libav \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
-            python3-pytest python3-pytest-asyncio python3-trustme python3-aiortc python3-av
+            python3-pytest python3-pytest-asyncio python3-trustme python3-aiortc python3-av python3-sentry-sdk
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
