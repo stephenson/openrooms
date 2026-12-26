@@ -11,9 +11,9 @@ nonisolated final class RoomAudio: @unchecked Sendable {
 
         var description: String {
             switch self {
-            case .alreadyStarted: "OpenRooms Audio is already started"
-            case .bridgeNotInstalled: "OpenRooms Audio driver is not installed (no device with UID \(RoomAudio.bridgeUID))"
-            case .unexpectedSampleRate(let rate): "OpenRooms Audio bridge runs at \(rate) Hz instead of 48000 Hz"
+            case .alreadyStarted: "Rooms Audio is already started"
+            case .bridgeNotInstalled: "Rooms Audio driver is not installed (no device with UID \(RoomAudio.bridgeUID))"
+            case .unexpectedSampleRate(let rate): "Rooms Audio bridge runs at \(rate) Hz instead of 48000 Hz"
             case .coreAudio(let call, let status): "\(call) failed with OSStatus \(status)"
             }
         }

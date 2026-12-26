@@ -18,13 +18,15 @@ def dependencies(binary):
     for path in re.findall(r'^\s+(.+?) \(compatibility version', output, re.M):
         if path.startswith(('/System/Library/', '/usr/lib/')):
             continue
+        if path == '@rpath/Sparkle.framework/Versions/B/Sparkle':
+            continue
         if not path.startswith('@rpath/') or Path(path).parent != Path('@rpath'):
             sys.exit(f'Unexpected dependency in {binary}: {path}')
         if Path(path).name != binary.name:
             pending.append((lib / Path(path).name, contents / 'Frameworks'))
 
 
-dependencies(contents / 'MacOS/OpenRooms')
+dependencies(contents / 'MacOS/Rooms')
 copied = set()
 while pending:
     source, folder = pending.pop()

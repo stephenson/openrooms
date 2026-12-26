@@ -2,32 +2,39 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Room settings · OpenRooms</title>
+<title>Room settings · Rooms</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:#171b1d;font:15px/1.5 Inter,system-ui,sans-serif;--line:#e3e7e8}
-header{border-bottom:1px solid var(--line)}
+body{margin:0;color:#0b1034;background:#f4f6fc;font:15px/1.5 Inter,system-ui,sans-serif;--line:#dfe4ef}
+header{background:#0b1034;color:white}
 nav,main{max-width:900px;margin:auto;padding:0 24px}
 nav,footer,.row,.pair{display:flex;align-items:center;gap:12px}
-nav{height:72px}b{font-size:20px;letter-spacing:-.05em;font-weight:600}
+nav{height:64px}b{font-size:20px;letter-spacing:-.04em;font-weight:600}
+#logout{background:transparent;border-color:#68749a;min-height:36px;padding-block:5px}#logout:hover{background:#233262}
 nav button,footer button:last-child{margin-left:auto}
 h1,h2,p{margin:0}h1{font-size:34px;font-weight:550;letter-spacing:-.04em;overflow-wrap:anywhere;line-height:1.2}
 h2{font-size:18px;letter-spacing:-.025em;font-weight:600}
-p,small{color:#535f63;font-size:14px;margin-top:6px;display:block;overflow-wrap:anywhere}
-main{padding-block:40px}#login{max-width:340px;margin:10vh auto 0}#login label{margin:26px 0 18px}#login button{width:100%}
-section{padding:26px 0;display:grid;grid-template-columns:32% minmax(0,1fr);gap:28px;border-top:1px solid var(--line)}
+p,small{color:#505d79;font-size:14px;margin-top:6px;display:block;overflow-wrap:anywhere}
+main{padding-block:32px}#login{max-width:400px;margin:8vh auto 0;padding:28px}#login label{margin:24px 0 18px}#login button{width:100%}
+#login,.group{background:white;border:1px solid var(--line);border-radius:18px}
+.group{padding:0 24px;margin-bottom:18px}
+section{padding:22px 0;display:grid;grid-template-columns:32% minmax(0,1fr);gap:28px}
+section+section{border-top:1px solid var(--line)}
+.row>div,section>div{min-width:0}
+#busy{color:#834208;margin:-12px 0 20px}
 .row{justify-content:space-between;margin-bottom:28px;flex-wrap:wrap}
 #state:before{content:'';display:inline-block;width:10px;height:10px;background:#00a676;border-radius:50%;margin-right:8px}
 #state.busy:before{background:#c75300}
 label{display:block;font-weight:500;font-size:14px;min-width:0;flex:1}
 input,select,button{font:inherit;color:inherit;background:white;border:1px solid #cbd1d3;border-radius:10px;min-height:42px;padding:8px 12px}
 input,select{display:block;width:100%;font-weight:400;margin-top:6px}
-button{border-radius:25px;cursor:pointer;font-weight:500;padding-inline:18px;font-size:14px}
+button{cursor:pointer;font-weight:550;padding-inline:16px;font-size:14px}
 button:hover{background:#f2f4f4}button:disabled{opacity:.5;cursor:default}
-button[type=submit]{background:#171b1d;color:white;border-color:#171b1d}button[type=submit]:hover{background:#374246}
-:focus-visible{outline:2px solid #00855b;outline-offset:-1px}
+button[type=submit],button.primary{background:#234bcd;color:white;border-color:#234bcd}
+button[type=submit]:hover:enabled,button.primary:hover:enabled{background:#18399f}
+:focus-visible{outline:2px solid #234bcd;outline-offset:2px}
 .pair{align-items:end}.pair+.pair{margin-top:14px}
-#bluetooth .pair{align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+#bluetooth .pair{align-items:center;justify-content:space-between;overflow-wrap:anywhere;flex-wrap:wrap}
 #bluetooth button{flex:none;min-height:36px;padding:6px 14px}
 #bluetooth small{margin:0;font-variant-numeric:tabular-nums}
 #nearby .pair{margin:14px 0 0;border-top:1px solid var(--line);padding-top:14px}
@@ -37,31 +44,32 @@ button[type=submit]{background:#171b1d;color:white;border-color:#171b1d}button[t
 #updates .pair{align-items:center;flex-wrap:wrap}
 #updates .auto{border-top:1px solid var(--line);margin-top:20px;padding-top:18px;justify-content:space-between}
 #automatic{appearance:none;flex:none;width:40px;height:24px;min-height:0;margin:0;padding:3px;border:0;border-radius:20px;background:#818a8d;cursor:pointer}
-#automatic:checked{background:#188744}#automatic:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
+#automatic:checked{background:#234bcd}#automatic:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
 #automatic:checked:before{margin-left:auto}#automatic:focus-visible{outline-offset:2px}
 #updates input[type=time]{min-width:0;appearance:none}
-#updates button{padding-inline:14px}#updates .primary{background:#171b1d;color:white;border-color:#171b1d}
-#updates .primary:hover:enabled{background:#374246}#updateMessage{color:#167338}#updateMessage.warning{color:#a53c00}
+#updates button{padding-inline:14px}#updateMessage{color:#167338}#updateMessage.warning{color:#a53c00}
 select:disabled{background:#f2f4f4;color:#535f63;opacity:1}
-footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line);padding:18px 0;flex-wrap:wrap}
 #notice:not(:empty){position:sticky;bottom:12px;background:#171b1d;color:white;padding:12px 18px;border-radius:12px;margin:18px auto 0;max-width:540px;text-align:center}
 [hidden]{display:none}
-@media(max-width:640px){section{grid-template-columns:1fr;gap:16px}nav,main{padding-inline:18px}input,select{font-size:16px}button{padding-inline:14px}h1{font-size:28px}.quality{display:grid;grid-template-columns:1fr}nav{gap:8px}}
+@media(max-width:680px){section{grid-template-columns:minmax(0,1fr);gap:14px}nav,main,.group,#login{padding-inline:16px}input,select{font-size:16px}button{padding-inline:12px}h1{font-size:28px}.quality{display:grid;grid-template-columns:minmax(0,1fr)}nav{gap:8px}footer button{flex:auto}}
 </style>
-<header><nav><b>OpenRooms</b><button type="button" id="logout" hidden>Sign out</button></nav></header>
+<header><nav><b>Rooms</b><button type="button" id="logout" hidden>Sign out</button></nav></header>
 <main>
 <form id="login" method="post">
   <h1>Room settings</h1>
-  <p>Use the admin key from the Raspberry Pi installer. The code on the TV is for meetings.</p>
+  <p>Enter the admin key from the Pi installer. The six digits on the display are for meetings.</p>
   <label>Admin key<input name="key" type="password" autocomplete="current-password" required></label>
   <button type="submit">Sign in</button>
 </form>
 <form id="settings" hidden>
   <div class="row"><div><h1 id="title"></h1><p id="network"></p></div><span id="state"></span></div>
-  <section><div><h2>Room name</h2><p>Shown on the TV and in OpenRooms.</p></div>
+  <p id="busy" role="status" hidden>Wait until the meeting ends to apply changes or test devices.</p>
+  <div class="group">
+  <section><div><h2>Room name</h2><p>Shown on the TV and in the Mac app.</p></div>
     <input aria-label="Room name" name="NAME" maxlength="63" required>
   </section>
-  <section id="bluetooth"><div><h2>Bluetooth speakerphone</h2><p id="hint"></p></div>
+  <section id="bluetooth"><div><h2>Bluetooth</h2><p id="hint"></p></div>
     <div>
       <div class="pair">
         <div role="status"><div id="device"></div><small id="connection">Checking Bluetooth…</small></div>
@@ -73,7 +81,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
       <div id="nearby"></div>
     </div>
   </section>
-  <section><div><h2>Devices</h2><p>Tests run in the room using saved settings. No video or audio is stored.</p></div>
+  <section><div><h2>Room devices</h2><p>Tests use saved settings. They don’t store audio or video.</p></div>
     <div>
       <div class="pair"><label>Camera<select name="CAMERA"></select></label><button type="button" data-action="camera">Test camera</button></div>
       <div class="pair"><label>Microphone<select name="AUDIO"></select></label><button type="button" data-action="microphone">Test mic</button></div>
@@ -86,20 +94,23 @@ footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
       <label>Camera resolution<select name="CAMERA_SIZE"><option value="1280x720">720p · 30 fps</option><option value="1920x1080">1080p · 30 fps</option></select></label>
     </div>
   </section>
-  <section><div><h2>Mac app</h2><p>The QR code appears when the room is available.</p></div>
+  <section><div><h2>Mac app QR code</h2><p>Shown when the room is available.</p></div>
     <div><label>Installer page URL (optional)<input type="url" name="INSTALL_URL" placeholder="https://" maxlength="120"></label><small id="package"></small></div>
   </section>
-  <section id="updates" hidden><div><h2>Software updates</h2><p>Automatic updates wait until the room has been idle for one minute.</p><p id="updateMessage" role="status"></p></div>
+  <footer><small id="scheduleHint" hidden>Save the update schedule below before restarting.</small><button type="button" data-action="restart">Restart room</button><button type="submit" hidden>Save and restart</button></footer>
+  </div>
+  <div class="group" id="updates" hidden>
+  <section><div><h2>Pi updates</h2><p>Automatic updates wait for one minute of inactivity.</p><p id="updateMessage" role="status"></p></div>
     <div>
       <dl><dt>Installed version</dt><dd id="installed"></dd><dt>Latest version</dt><dd id="latest"></dd><dt>Last checked</dt><dd id="checked"></dd></dl>
       <div class="pair"><button type="button" data-action="check">Check for updates</button><button type="button" class="primary" data-action="update">Install now</button></div>
       <label class="pair auto">Automatic updates<input id="automatic" type="checkbox" role="switch"></label>
       <div id="window" class="pair"><label>Start<input id="start" type="time"></label><label>End<input id="end" type="time"></label></div>
       <small id="zone"></small>
-      <p><button type="button" data-action="schedule" hidden>Save schedule</button></p>
+      <p><button type="button" class="primary" data-action="schedule" hidden>Save schedule</button></p>
     </div>
   </section>
-  <footer><button type="button" data-action="restart">Restart room</button><button type="submit">Save and restart</button></footer>
+  </div>
 </form>
 <div id="notice" role="status"></div>
 </main>
@@ -129,11 +140,23 @@ function renderUpdates() {
   $('#updateMessage').textContent = verifying ? 'Verifying update…' : pending === 'update' ? 'Preparing update…' : running || pending === 'check' ? 'Checking for updates…' : warning || (available ? 'Update available' : latest ? 'Up to date' : '')
   for (const control of $('#updates').querySelectorAll('input,button')) control.disabled = !!pending || busy
   $('[data-action=check]').disabled ||= running
-  $('[data-action=restart]').disabled ||= !!verifying
+  $('#scheduleHint').hidden = !editingSchedule
+  $('[data-action=restart]').disabled ||= editingSchedule || !!verifying
   form.querySelector('button[type=submit]').disabled ||= editingSchedule || !!verifying
+  $('[data-action=update]').hidden = !available
   $('[data-action=update]').disabled ||= running || !available || editingSchedule || !!verifying
 }
-$('#updates').oninput = () => { editingSchedule = true; renderUpdates() }
+$('#updates').oninput = () => {
+  const {enabled, start, end} = updates.schedule
+  editingSchedule = enabled !== $('#automatic').checked || start !== $('#start').value || end !== $('#end').value
+  renderBluetooth()
+}
+function renderSave() {
+  const changed = [...new FormData(form)].some(([name, value]) => value !== saved[name])
+  form.querySelector('button[type=submit]').hidden = !changed
+  $('[data-action=restart]').hidden = changed
+}
+form.oninput = renderSave
 function notice(text) { $('#notice').textContent = text }
 async function request(action, data, timeout = 10000) {
   const response = await fetch('/admin/' + action, {
@@ -145,6 +168,7 @@ async function request(action, data, timeout = 10000) {
 }
 function availability(inUse) {
   busy = inUse
+  $('#busy').hidden = !busy
   $('#state').textContent = busy ? 'In use' : 'Available'
   $('#state').classList.toggle('busy', busy)
 }
@@ -165,13 +189,14 @@ function show(info) {
   for (const [name, value] of Object.entries(saved)) if (form.elements[name]) form.elements[name].value = value
   $('#login').hidden = true
   $('#logout').hidden = form.hidden = false
+  renderSave()
   notice('')
 }
 function renderBluetooth() {
   const {address, name, connected, battery, error} = bluetooth || {}
   const paired = !!address
   const progress = {scan:'Scanning…', pair:'Pairing…', forget:'Forgetting speakerphone…'}[pending]
-  $('#hint').textContent = paired ? 'Forget this device to use your previous microphone and speaker.' : 'Put your speakerphone in pairing mode. Pairing switches both the microphone and speaker right away.'
+  $('#hint').textContent = paired ? 'Choose Forget to use the previous mic and speaker.' : 'Put your speakerphone in pairing mode. Pairing switches audio immediately.'
   $('#device').textContent = paired ? name || address : ''
   let detail = scanMessage || 'No speakerphone paired'
   if (!bluetooth) detail = 'Checking Bluetooth…'
@@ -179,7 +204,7 @@ function renderBluetooth() {
   if (paired && battery != null) detail += ` · ${battery}% battery`
   if (statusError) detail = 'Bluetooth status unavailable'
   if ($('#connection').textContent !== (progress || detail)) $('#connection').textContent = progress || detail
-  $('#problem').textContent = statusError || error || (busy ? 'Wait until the meeting ends to make changes.' : '')
+  $('#problem').textContent = statusError || error || ''
   $('#refresh').hidden = !statusError && !error
   $('#refresh').disabled = !!pending || !!polling
   $('[data-action=scan]').hidden = paired || !bluetooth || !!statusError
@@ -203,6 +228,7 @@ function renderBluetooth() {
       select.value = option.dataset.wired
     }
   }
+  if (!pending) renderSave()
   renderUpdates()
 }
 function setBluetooth(status) {
@@ -324,7 +350,10 @@ async function run(action, data = {}) {
     renderBluetooth()
   }
 }
-form.onsubmit = event => { event.preventDefault(); run('save') }
+form.onsubmit = event => {
+  event.preventDefault()
+  if (event.submitter && !event.submitter.hidden && !event.submitter.disabled) run('save')
+}
 for (const button of form.querySelectorAll('[data-action]')) button.onclick = () => run(button.dataset.action)
 </script>
 </html>

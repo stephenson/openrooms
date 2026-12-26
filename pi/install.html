@@ -2,29 +2,50 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenRooms for Mac</title>
+<title>Rooms for Mac</title>
 <style>
-body{font:17px/1.55 system-ui;color:#171b1d;margin:8vh auto;padding:0 24px;max-width:480px}
-h1{font-size:36px;letter-spacing:-.04em;line-height:1.1;font-weight:550;margin-top:48px}
-p,li{color:#535f63;margin-block:16px}a,button{display:inline-block;font:inherit;border:0;background:#171b1d;color:white;padding:10px 18px;border-radius:24px;text-decoration:none;cursor:pointer}
-[hidden]{display:none}a:hover,button:hover{background:#374246}small{display:block;overflow-wrap:anywhere;margin:12px 0}
+html{background:#f4f6fc;color:#0b1034;font:16px/1.5 system-ui}
+body{max-width:480px;margin:8vh auto;padding:0 20px}
+h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.05em;line-height:1.12;margin:0}
+h2{font-size:20px;letter-spacing:-.025em;margin:32px 0 12px}
+p,li{color:#465271;margin:12px 0 20px}
+ol{padding-left:24px}li{padding-left:6px}li::marker{color:#244bce;font-weight:650}
+a,button{display:block;text-align:center;font:inherit;font-weight:600;border:0;background:#234bcd;color:white;padding:12px 16px;border-radius:12px;text-decoration:none;cursor:pointer}
+button{width:100%;background:white;color:#2143ae;border:1px solid #ccd5ed}
+[hidden]{display:none}a:hover{background:#18399f}button:hover{background:#e8edfc}
+small{display:block;overflow-wrap:anywhere;margin:12px 0;color:#465271;text-align:center;user-select:all}
+#download strong{display:block;padding:16px;background:white;border-radius:12px;font-weight:500}
 </style>
-<h1>OpenRooms for Mac</h1>
-<p>Open this page on a Mac running macOS 15 or later on the office network.</p>
+<main>
+<h1>Rooms for Mac</h1>
+<p>Use a Mac with macOS 15 or later on the same network as the room.</p>
 <div id="download">INSTALLER</div>
-<small id="link"></small>
-<button type="button" hidden>Share with your Mac</button>
+<div id="handoff" hidden>
+  <small id="link"></small>
+  <button type="button" hidden>Send link to your Mac</button>
+<h2>Connect to the room</h2>
 <ol>
-<li>Install OpenRooms and approve the camera extension when prompted.</li>
-<li>Open OpenRooms in the menu bar and choose the room shown on the TV.</li>
-<li>Enter the six digits on the TV and choose what to share.</li>
+<li>Install the package and restart your Mac. Launch Rooms from Applications and approve the camera extension when prompted.</li>
+<li>Choose the room from the Rooms menu bar icon. Enter the six digits on the display.</li>
+<li>Choose what to share. If asked, check that all five groups of the Room ID match the display.</li>
 </ol>
+</div>
+</main>
 <script>
+document.querySelector('#handoff').hidden = !document.querySelector('#download a')
 document.querySelector('#link').textContent = location.href
 const share = document.querySelector('button')
 if (navigator.share) {
   share.hidden = false
-  share.onclick = () => navigator.share({title: document.title, url: location.href})
+  share.onclick = async () => {
+    try { await navigator.share({title: document.title, url: location.href}) }
+    catch (error) {
+      if (error.name !== 'AbortError') {
+        share.hidden = true
+        document.querySelector('#link').before('Copy this link to your Mac:')
+      }
+    }
+  }
 }
 </script>
 </html>

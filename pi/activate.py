@@ -11,7 +11,7 @@ def activate(root):
         pending.unlink(missing_ok=True)
         rollback.replace(active)
         if candidate != active.readlink():
-            logging.warning('Rolled back unsuccessful OpenRooms update')
+            logging.warning('Rolled back unsuccessful Rooms update')
             (root / 'failed').write_text((root / candidate / 'VERSION').read_text().strip())
     elif pending.is_symlink():
         rollback.symlink_to(active.readlink())
