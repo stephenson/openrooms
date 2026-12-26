@@ -7,11 +7,11 @@
 	<key>CFBundleExecutable</key>
 	<string>RoomAudio</string>
 	<key>CFBundleIdentifier</key>
-	<string>inc.phone.rooms.audio.driver</string>
+	<string>dk.stephenson.openrooms.audio</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Room Audio</string>
+	<string>OpenRooms Audio</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>

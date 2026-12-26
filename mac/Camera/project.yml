@@ -7,7 +7,7 @@ targets:
       - path: Extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: inc.phone.rooms.camera
+        PRODUCT_BUNDLE_IDENTIFIER: dk.stephenson.openrooms.camera
         PROVISIONING_PROFILE_SPECIFIER: $(ROOM_CAMERA_PROFILE)
         PRODUCT_NAME: $(PRODUCT_BUNDLE_IDENTIFIER)
         INFOPLIST_FILE: Camera/RoomCameraExtension-Info.plist

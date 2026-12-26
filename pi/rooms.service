@@ -1,5 +1,5 @@
 [Unit]
-Description=Rooms HDMI receiver
+Description=OpenRooms HDMI receiver
 PartOf=graphical-session.target
 
 [Service]

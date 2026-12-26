@@ -35,13 +35,6 @@ class Display:
             for x in range(132, 1824, 36):
                 pg.draw.circle(self.background, RULE, (x, y), 2)
 
-        ring = pg.Surface((360, 360), pg.SRCALPHA)
-        pg.draw.circle(ring, 'white', (180, 180), 180, 52)
-        for y in range(360):
-            color = pg.Color('#2fc351').lerp('#26a647', y / 359)
-            ring.fill(color, (0, y, 360, 1), pg.BLEND_RGBA_MULT)
-        self.background.blit(pg.transform.smoothscale(ring, (48, 48)), (176, 68))
-
     def label(self, text, x, y, size, color=INK, weight='Medium', limit=1500):
         face = font(size, weight)
         if face.size(text)[0] > limit:
@@ -51,7 +44,7 @@ class Display:
 
     def header(self, name, status, color, message):
         self.canvas.blit(self.background, (0, 0))
-        self.label('Phone.inc', 348, 92, 44, weight='SemiBold')
+        self.label('OpenRooms', 306, 92, 44, weight='SemiBold')
         width = font(34, 'Medium').size(status)[0]
         pg.draw.circle(self.canvas, color, (1714 - width, 92), 10)
         self.label(status, 1744 - width // 2, 92, 34)
@@ -65,7 +58,7 @@ class Display:
         pg.display.flip()
 
     def idle(self, name, code):
-        self.header(name, 'Available', GREEN, 'Select this room in the Rooms app on your Mac.')
+        self.header(name, 'Available', GREEN, 'Select this room in OpenRooms on your Mac.')
         card = pg.Rect(314, 644, 1292, 320)
         for spread in range(24, 0, -1):
             shade = pg.Color('#e7eaeb').lerp('white', spread / 24)

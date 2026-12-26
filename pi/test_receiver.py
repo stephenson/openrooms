@@ -276,12 +276,12 @@ def test_reconnect_selects_only_paired_duplex_ports(monkeypatch):
 @pytest.mark.asyncio
 async def test_install(receiver, tmp_path):
     room, client = receiver
-    assert (await client.get('/PhoneRooms.pkg')).status == 404
+    assert (await client.get('/OpenRooms.pkg')).status == 404
     assert 'Download for Mac' not in await (await client.get('/install')).text()
-    (tmp_path / 'PhoneRooms.pkg').write_bytes(b'package')
+    (tmp_path / 'OpenRooms.pkg').write_bytes(b'package')
     page = await (await client.get('/install')).text()
     assert 'Download for Mac' in page and room.code not in page and 'test' * 10 not in page
-    assert await (await client.get('/PhoneRooms.pkg')).read() == b'package'
+    assert await (await client.get('/OpenRooms.pkg')).read() == b'package'
 
 
 def bundled_offer(peer):

@@ -1,8 +1,8 @@
-# Rooms pilot
+# OpenRooms pilot
 
 The meeting stays on the employee’s Mac. The Pi displays the shared window or screen, sends the USB camera and microphone to the Mac, and plays the audio routed to the virtual speaker. No meeting credentials, recording service or external media relay are involved. Start with one room on a trusted office network.
 
-**Disconnect in Rooms before leaving.** Turning off the TV does not end capture. In conference mode the camera and microphone transmit to the paired Mac for the session, even if the meeting app is muted or closed. Use the physical mute or camera shutter for privacy. The Pi rejects a second host and resets on disconnect or after eight seconds without a heartbeat. When sharing a screen, eight seconds without a video frame also ends the session and clears the TV. The Mac repeats still frames so a stationary slide stays visible. Screen-only mode opens neither capture device.
+**Disconnect in OpenRooms before leaving.** Turning off the TV does not end capture. In conference mode the camera and microphone transmit to the paired Mac for the session, even if the meeting app is muted or closed. Use the physical mute or camera shutter for privacy. The Pi rejects a second host and resets on disconnect or after eight seconds without a heartbeat. When sharing a screen, eight seconds without a video frame also ends the session and clears the TV. The Mac repeats still frames so a stationary slide stays visible. Screen-only mode opens neither capture device.
 
 ## Install the Pi receiver with one command
 
@@ -41,9 +41,9 @@ Download both files from the same [GitHub release](https://github.com/stephenson
 - **OpenRooms-Pi-vX.Y.Z.tar.gz** includes the receiver, admin page, startup service and installer. Extract it in a new folder, then run `./pi/install.sh` as the desktop user. Check the installed version with `cat ~/.local/share/rooms/VERSION`.
 - **OpenRooms-macOS-vX.Y.Z.pkg** includes the Mac app, its private media runtime, the virtual camera and the audio driver. Follow [Mac setup](mac/INSTALL.md) to enable the devices.
 
-Complete [Apple signing setup](mac/README.md#github-signing-setup) once. In [Actions → Build and release](https://github.com/stephenson/openrooms/actions/workflows/ci.yml), choose **Run workflow** on `main` and enter a new version such as `1.2.3`. Let the workflow create the tag and release. It publishes only after both builds succeed and all files upload. If an upload fails, check for an incomplete draft before retrying.
+Complete [Apple signing setup](mac/README.md#github-signing-setup) once. In [Actions → Build and release](https://github.com/stephenson/openrooms/actions/workflows/ci.yml), choose **Run workflow** on `main` and enter a new version such as `1.2.3`. Let the workflow create the tag and release. A reviewer approves the `release` environment before signing starts. The workflow publishes only after both builds pass, a clean Mac installs the signed package and every uploaded file matches its checksum. If publishing fails, delete the incomplete draft before retrying.
 
-Leave the version blank for a test build. Pull requests and pushes to main also produce test artifacts only. `PhoneRooms-Mac-Test` cannot activate the camera extension.
+Leave the version blank for a test build. Pull requests and pushes to main also produce test artifacts only. `OpenRooms-Mac-Test` cannot activate the camera extension.
 
 For local builds, run `./build.sh pi` on Linux or `./build.sh mac` on a Mac with the [build prerequisites](mac/README.md). Outputs go under `dist/`.
 
@@ -62,16 +62,16 @@ Use a Pi 5 (4 GB), active cooling, a dedicated 27 W supply, a 32 GB or larger mi
 Use a speakerphone with a hands-free profile (HFP or HSP). Music-only Bluetooth speakers cannot provide a microphone. Rerun `./pi/install.sh` on an idle Pi to install the Bluetooth and PipeWire packages. If Bluetooth was disabled, turn it on in the Pi desktop and reboot. Keep the desktop user logged in.
 
 1. Put the speakerphone in pairing mode. In the admin page under **Bluetooth speakerphone**, choose **Scan**. Match the device name and address, then choose **Pair**. If the model needs a PIN or confirmation, pair it on the Pi desktop first, then scan again.
-2. Wait for **Connected**. Rooms selects the hands-free profile for both directions immediately. Battery percentage appears only if the device reports it to BlueZ. Use **Test mic** and **Play tone**, then try a two-way call.
-3. Check that the speakerphone reconnects after a reboot. During a test call, turn it off and on again. Screen sharing should continue while audio pauses. The microphone resumes automatically when the speakerphone reconnects, so disconnect Rooms to end capture.
+2. Wait for **Connected**. OpenRooms selects the hands-free profile for both directions immediately. Battery percentage appears only if the device reports it to BlueZ. Use **Test mic** and **Play tone**, then try a two-way call.
+3. Check that the speakerphone reconnects after a reboot. During a test call, turn it off and on again. Screen sharing should continue while audio pauses. The microphone resumes automatically when the speakerphone reconnects, so disconnect OpenRooms to end capture.
 
-The Pi remembers one speakerphone. While it is unavailable, new meetings can share a screen without room devices. Rooms does not switch to another microphone mid-call. **Forget** removes the Bluetooth pairing from the Pi and restores the saved wired settings. Scanning, pairing, forgetting and tests require the admin key and an idle room. For troubleshooting, run `bluetoothctl info <address>` and `wpctl status` as the desktop user. A Jabra Link USB adapter appears under wired devices if Linux recognizes it as a USB sound card.
+The Pi remembers one speakerphone. While it is unavailable, new meetings can share a screen without room devices. OpenRooms does not switch to another microphone mid-call. **Forget** removes the Bluetooth pairing from the Pi and restores the saved wired settings. Scanning, pairing, forgetting and tests require the admin key and an idle room. For troubleshooting, run `bluetoothctl info <address>` and `wpctl status` as the desktop user. A Jabra Link USB adapter appears under wired devices if Linux recognizes it as a USB sound card.
 
 ## Mac installer QR code
 
-For phones, set **Installer page URL** to a short HTTPS page trusted by employees’ phones and Macs. It goes directly into the public QR code, so use no secrets. This avoids requiring local certificate trust on phones. Use a company download page for the signed and notarized Phone Rooms installer, including its audio driver and GStreamer prerequisites.
+For phones, set **Installer page URL** to a short HTTPS page trusted by employees’ phones and Macs. It goes directly into the public QR code, so use no secrets. This avoids requiring local certificate trust on phones. Use a company download page for the signed and notarized OpenRooms installer, including its audio driver and GStreamer prerequisites.
 
-With the URL blank the QR opens `https://<hostname>.local:8443/install`. Both devices must be on the office network and trust the Pi certificate. Share the page from your phone to the Mac. Place your signed installer at `~/.config/rooms/PhoneRooms.pkg` on the Pi to enable downloads. Anyone who can reach the receiver can download it. Until you supply it, the page shows setup instructions only. The Pi installer does not build or sign a Mac package.
+With the URL blank the QR opens `https://<hostname>.local:8443/install`. Both devices must be on the office network and trust the Pi certificate. Share the page from your phone to the Mac. Place your signed installer at `~/.config/rooms/OpenRooms.pkg` on the Pi to enable downloads. Anyone who can reach the receiver can download it. Until you supply it, the page shows setup instructions only. The Pi installer does not build or sign a Mac package.
 
 ## Manual configuration and troubleshooting
 
@@ -127,11 +127,11 @@ On Wayland, the receiver also sends a black 4K test frame directly from the deco
 
 If direct rendering reports an error during a meeting, reconnect with the new pairing code. The receiver uses RGB rendering until restart. If the HEVC decoder fails on the RGB path, the next connection uses H.264. If playback is slow, return to 1080p in the admin page. Before rolling out 4K, test a moving desktop with the camera and audio running, switch window sizes, and confirm that disconnect clears the screen.
 
-## How Rooms handles weak Wi-Fi
+## How OpenRooms handles weak Wi-Fi
 
 Both ends buffer up to 80 ms of packet jitter and use Opus with 20 ms frames, in-band error correction and loss concealment. Concealment estimates missing sound. It cannot guarantee that every word survives an outage.
 
-The Pi samples incoming packet loss on each heartbeat. At 1.5%, 4% and 8% loss, it asks the Mac to limit screen sharing to 1080p15, 720p10 and 540p5 respectively. The camera limits are 720p24, 480p15 and 360p5. After three lower-loss samples, Rooms restores one step at a time. Loss only on the path from the Pi to the Mac does not trigger these limits.
+The Pi samples incoming packet loss on each heartbeat. At 1.5%, 4% and 8% loss, it asks the Mac to limit screen sharing to 1080p15, 720p10 and 540p5 respectively. The camera limits are 720p24, 480p15 and 360p5. After three lower-loss samples, OpenRooms restores one step at a time. Loss only on the path from the Pi to the Mac does not trigger these limits.
 
 ## Verify before expanding
 

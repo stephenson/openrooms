@@ -24,7 +24,7 @@ def dependencies(binary):
             pending.append((lib / Path(path).name, contents / 'Frameworks'))
 
 
-dependencies(contents / 'MacOS/Phone Rooms')
+dependencies(contents / 'MacOS/OpenRooms')
 copied = set()
 while pending:
     source, folder = pending.pop()

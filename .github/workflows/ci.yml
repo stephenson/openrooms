@@ -42,15 +42,15 @@ jobs:
         run: |
           /usr/bin/python3 -m pytest -q pi
           ./build.sh pi
-          tar -xzf dist/pi/PhoneRooms-Pi.tar.gz -C "$RUNNER_TEMP"
+          tar -xzf dist/pi/OpenRooms-Pi.tar.gz -C "$RUNNER_TEMP"
           test -x "$RUNNER_TEMP/pi/install.sh"
           /usr/bin/python3 "$RUNNER_TEMP/pi/receiver.py" --help
           cmp dist/pi/VERSION "$RUNNER_TEMP/pi/VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: PhoneRooms-Pi
+          name: OpenRooms-Pi
           path: |
-            dist/pi/PhoneRooms-Pi.tar.gz
+            dist/pi/OpenRooms-Pi.tar.gz
             dist/install
           if-no-files-found: error
 
@@ -96,7 +96,7 @@ jobs:
         run: bash mac/sign-release.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ${{ inputs.version && 'PhoneRooms-Mac' || 'PhoneRooms-Mac-Test' }}
+          name: ${{ inputs.version && 'OpenRooms-Mac' || 'OpenRooms-Mac-Test' }}
           path: ${{ inputs.version && 'dist/mac-release/' || 'dist/mac/' }}
           compression-level: 0
           retention-days: 1
@@ -110,16 +110,36 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: ${{ inputs.version && 'PhoneRooms-Mac' || 'PhoneRooms-Mac-Test' }}
+          name: ${{ inputs.version && 'OpenRooms-Mac' || 'OpenRooms-Mac-Test' }}
+      - name: Check signature and notarization
+        if: inputs.version
+        run: |
+          [[ $(cat VERSION) == "$RELEASE_VERSION" ]]
+          pkgutil --check-signature OpenRooms.pkg | tee "$RUNNER_TEMP/signature"
+          grep -qF 'Developer ID Installer: Mindful Software ApS (WVGZDYAYU6)' "$RUNNER_TEMP/signature"
+          xcrun stapler validate OpenRooms.pkg
+          spctl --assess --type install -vv OpenRooms.pkg
       - name: Verify embedded media without a system runtime
         run: |
           test ! -e /Library/Frameworks/GStreamer.framework
-          sudo installer -pkg PhoneRooms*.pkg -target /
+          sudo installer -pkg OpenRooms*.pkg -target /
           test ! -e /Library/Frameworks/GStreamer.framework
-          app='/Applications/Phone Rooms.app'
+          app='/Applications/OpenRooms.app'
           codesign --verify --deep --strict "$app"
           codesign --verify --strict /Library/Audio/Plug-Ins/HAL/RoomAudio.driver
-          "$app/Contents/MacOS/Phone Rooms" --check-media
+          "$app/Contents/MacOS/OpenRooms" --check-media
+      - name: Check Developer ID signatures and version
+        if: inputs.version
+        run: |
+          app='/Applications/OpenRooms.app'
+          camera="$app/Contents/Library/SystemExtensions/dk.stephenson.openrooms.camera.systemextension"
+          driver=/Library/Audio/Plug-Ins/HAL/RoomAudio.driver
+          for bundle in "$app" "$camera" "$driver"; do
+            codesign -dv "$bundle" 2>&1 | grep -qx 'TeamIdentifier=WVGZDYAYU6'
+            codesign -dv "$bundle" 2>&1 | grep -q 'flags=.*(runtime)'
+            [[ $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$RELEASE_VERSION" ]]
+          done
+          spctl --assess --type execute -vv "$app"
 
   publish:
     needs: [receiver, mac-install]

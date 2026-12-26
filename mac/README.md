@@ -1,4 +1,4 @@
-# Phone Rooms for Mac
+# OpenRooms for Mac
 
 Employees only need the [Mac installer](INSTALL.md) and macOS 15 or later. On the build machine only, install the official [GStreamer 1.28.10 macOS runtime and development packages](https://gstreamer.freedesktop.org/data/pkg/osx/1.28.10/). Both use `/Library/Frameworks/GStreamer.framework`.
 
@@ -10,9 +10,9 @@ Use Xcode 26.1 or newer with XcodeGen (`brew install xcodegen`). From the reposi
 ./build.sh mac
 ```
 
-Use `dist/mac/PhoneRooms-Test.pkg` on a test Mac. The packaging step copies the required plug-ins and their linked libraries into the app, so the intermediate Xcode build alone is incomplete. The test package cannot activate the camera extension. Configure [Apple signing](Camera/README.md) and use the signed release workflow for distribution.
+Use `dist/mac/OpenRooms-Test.pkg` on a test Mac. The packaging step copies the required plug-ins and their linked libraries into the app, so the intermediate Xcode build alone is incomplete. The test package cannot activate the camera extension. Configure [Apple signing](Camera/README.md) and use the signed release workflow for distribution.
 
-Run `"/Applications/Phone Rooms.app/Contents/MacOS/Phone Rooms" --check-media` to check the embedded runtime. This prepares 1080p H.264 and 4K HEVC WebRTC offers with Opus and ICE candidates without capturing a screen or contacting a room. It does not measure sustained streaming performance.
+Run `"/Applications/OpenRooms.app/Contents/MacOS/OpenRooms" --check-media` to check the embedded runtime. This prepares 1080p H.264 and 4K HEVC WebRTC offers with Opus and ICE candidates without capturing a screen or contacting a room. It does not measure sustained streaming performance.
 
 | Mode | TV | Room devices |
 | --- | --- | --- |
@@ -20,11 +20,17 @@ Run `"/Applications/Phone Rooms.app/Contents/MacOS/Phone Rooms" --check-media` t
 | Devices only | Connection status | Camera, mic and speaker |
 | Conference | Selected window or display | Camera, mic and speaker |
 
-Select **Phone.inc Room Camera** and **Room Audio** as both microphone and speaker in the meeting app. Stop sharing or disconnect from the menu bar to release the room. The meeting itself is independent of the room session. If you restart Core Audio, reconnect before using the room again.
+Select **OpenRooms Camera** and **OpenRooms Audio** as both microphone and speaker in the meeting app. Stop sharing or disconnect from the menu bar to release the room. The meeting itself is independent of the room session. If you restart Core Audio, reconnect before using the room again.
 
 ## GitHub signing setup
 
-Configure [both Apple identifiers](Camera/README.md#sign-both-targets) and create Developer ID provisioning profiles for the app and camera extension. In GitHub, create a `release` environment restricted to the `main` branch. Require approval for releases where available. Add these environment secrets, never to the repository files:
+Configure [both Apple identifiers](Camera/README.md#sign-both-targets) and create Developer ID provisioning profiles for `dk.stephenson.openrooms` and `dk.stephenson.openrooms.camera` with team `WVGZDYAYU6`. Signed releases run on a GitHub-hosted Mac that imports the identities into a temporary keychain and deletes it afterwards. Configure the `release` environment under **Settings → Environments** before adding secrets:
+
+1. Under **Deployment branches and tags**, choose **Selected branches and tags** and add only `main`. Add no tag rules.
+2. Leave **Required reviewers** off. Starting a versioned release from `main` starts signing without a separate approval. Anyone who can change workflows on `main` can use the signing credentials, so restrict write access to trusted maintainers.
+3. Under **Settings → Actions → General**, keep workflows from fork pull requests off or require approval for them, and never send secrets to fork pull request workflows.
+
+Add these secrets to the `release` environment only, never as repository secrets or repository files:
 
 | Secret | Value |
 | --- | --- |
@@ -34,4 +40,4 @@ Configure [both Apple identifiers](Camera/README.md#sign-both-targets) and creat
 | `APPLE_ID`, `APPLE_TEAM_ID` | Apple account email and matching developer team ID |
 | `APPLE_APP_PASSWORD` | App-specific password for Apple notarization |
 
-Use `base64 -i file | gh secret set SECRET_NAME --repo stephenson/openrooms --env release` from a trusted Mac with GitHub CLI access for each binary file. Set the other secrets through GitHub settings. Launch a new [signed run](../README.md#download-the-installers) for each upgrade so the app and camera receive a higher build number. The workflow checks both CPU architectures and signatures, waits for Apple notarization and validates the stapled package before upload.
+`APPLE_TEAM_ID` must be `WVGZDYAYU6`, and both identities must be issued to Mindful Software ApS. Use `base64 -i file | gh secret set SECRET_NAME --repo stephenson/openrooms --env release` from the Mac that holds the identities for each binary file. Set the other secrets through GitHub settings. Delete the export file after upload. Pull requests and test builds use the `mac-test` environment and receive none of these secrets. Launch a new [signed run](../README.md#download-the-installers) for each upgrade so the app and camera receive a higher build number. The workflow checks both CPU architectures and signatures, waits for Apple notarization and validates the stapled package before upload.

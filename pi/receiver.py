@@ -157,7 +157,7 @@ class Room:
                 self.rotate()
 
     async def announce(self, address, port):
-        service = '_phonerooms._tcp.local.'
+        service = '_openrooms._tcp.local.'
         host = socket.gethostname().split('.')[0] + '.local.'
 
         def info():

@@ -15,7 +15,7 @@ struct MenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Phone Rooms")
+            Text("OpenRooms")
                 .font(.headline)
             if session.phase == .live, let room = session.room {
                 live(room)
@@ -35,7 +35,7 @@ struct MenuView: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Quit Phone Rooms") {
+                Button("Quit OpenRooms") {
                     Task {
                         await session.stop()
                         NSApp.terminate(nil)

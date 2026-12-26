@@ -67,13 +67,13 @@ def add_pages(app, room, config, settings):
     key = (config / 'admin.key').read_text().strip()
     if len(key) < 32:
         raise ValueError('Invalid admin key. Run the installer again.')
-    package = config / 'PhoneRooms.pkg'
+    package = config / 'OpenRooms.pkg'
     headers = {'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
                'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"}
 
     async def page(request):
         if request.path == '/install':
-            link = ('<a href="/PhoneRooms.pkg">Download for Mac</a>' if package.is_file() else
+            link = ('<a href="/OpenRooms.pkg">Download for Mac</a>' if package.is_file() else
                     '<strong>Ask your administrator to add the Mac installer to this room.</strong>')
             html = Path(__file__).with_name('install.html').read_text().replace('INSTALLER', link)
         else:
@@ -83,7 +83,7 @@ def add_pages(app, room, config, settings):
     async def download(request):
         if not package.is_file():
             raise web.HTTPNotFound()
-        return web.FileResponse(package, headers={'Content-Disposition': 'attachment; filename="PhoneRooms.pkg"'})
+        return web.FileResponse(package, headers={'Content-Disposition': 'attachment; filename="OpenRooms.pkg"'})
 
     async def admin(request):
         if not hmac.compare_digest(request.headers.get('Authorization', '').encode(), f'Bearer {key}'.encode()):
@@ -172,6 +172,6 @@ def add_pages(app, room, config, settings):
         return web.Response(status=202)
 
     app.add_routes([web.get('/', page), web.get('/admin', page), web.get('/install', page),
-                    web.get('/PhoneRooms.pkg', download), web.get('/admin/settings', admin),
+                    web.get('/OpenRooms.pkg', download), web.get('/admin/settings', admin),
                     web.get('/admin/bluetooth', admin),
                     web.post('/admin/{action}', admin)])

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Room settings · Phone.inc</title>
+<title>Room settings · OpenRooms</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#171b1d;font:15px/1.5 Inter,system-ui,sans-serif;--line:#e3e7e8}
@@ -10,8 +10,6 @@ header{border-bottom:1px solid var(--line)}
 nav,main{max-width:900px;margin:auto;padding:0 24px}
 nav,footer,.row,.pair{display:flex;align-items:center;gap:12px}
 nav{height:72px}b{font-size:20px;letter-spacing:-.05em;font-weight:600}
-b:before{content:'';display:inline-block;border:5px solid #26ad49;border-radius:50%;width:13px;height:13px;vertical-align:-4px;margin-right:9px}
-nav span{color:#535f63;border-left:1px solid var(--line);padding-left:12px}
 nav button,footer button:last-child{margin-left:auto}
 h1,h2,p{margin:0}h1{font-size:34px;font-weight:550;letter-spacing:-.04em;overflow-wrap:anywhere;line-height:1.2}
 h2{font-size:18px;letter-spacing:-.025em;font-weight:600}
@@ -48,9 +46,9 @@ select:disabled{background:#f2f4f4;color:#535f63;opacity:1}
 footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
 #notice:not(:empty){position:sticky;bottom:12px;background:#171b1d;color:white;padding:12px 18px;border-radius:12px;margin:18px auto 0;max-width:540px;text-align:center}
 [hidden]{display:none}
-@media(max-width:640px){section{grid-template-columns:1fr;gap:16px}nav,main{padding-inline:18px}input,select{font-size:16px}button{padding-inline:14px}h1{font-size:28px}.quality{display:grid;grid-template-columns:1fr}nav{gap:8px}nav span{font-size:13px}}
+@media(max-width:640px){section{grid-template-columns:1fr;gap:16px}nav,main{padding-inline:18px}input,select{font-size:16px}button{padding-inline:14px}h1{font-size:28px}.quality{display:grid;grid-template-columns:1fr}nav{gap:8px}}
 </style>
-<header><nav><b>Phone.inc</b><span>Rooms</span><button type="button" id="logout" hidden>Sign out</button></nav></header>
+<header><nav><b>OpenRooms</b><button type="button" id="logout" hidden>Sign out</button></nav></header>
 <main>
 <form id="login" method="post">
   <h1>Room settings</h1>
@@ -60,7 +58,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
 </form>
 <form id="settings" hidden>
   <div class="row"><div><h1 id="title"></h1><p id="network"></p></div><span id="state"></span></div>
-  <section><div><h2>Room name</h2><p>Shown on the TV and in Phone Rooms.</p></div>
+  <section><div><h2>Room name</h2><p>Shown on the TV and in OpenRooms.</p></div>
     <input aria-label="Room name" name="NAME" maxlength="63" required>
   </section>
   <section id="bluetooth"><div><h2>Bluetooth speakerphone</h2><p id="hint"></p></div>
@@ -157,7 +155,7 @@ function show(info) {
   $('#title').textContent = saved.NAME
   $('#network').textContent = [location.hostname, saved.INTERFACE, info.signal].filter(Boolean).join(' · ')
   availability(info.busy)
-  $('#package').textContent = info.package ? 'Leave blank to use the installer on this Pi.' : 'No installer on this Pi. Add an HTTPS link or place PhoneRooms.pkg on the Pi.'
+  $('#package').textContent = info.package ? 'Leave blank to use the installer on this Pi.' : 'No installer on this Pi. Add an HTTPS link or place OpenRooms.pkg on the Pi.'
   for (const [field, options] of Object.entries(info.devices)) {
     const select = form.elements[field]
     select.replaceChildren()

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct PhoneRoomsApp: App {
+struct OpenRoomsApp: App {
     init() {
         guard CommandLine.arguments.contains("--check-media") else { return }
         Task.detached {
@@ -37,7 +37,7 @@ struct PhoneRoomsApp: App {
                 .environmentObject(session)
         } label: {
             Image(systemName: session.phase == .live ? "rectangle.inset.filled.on.rectangle" : "rectangle.on.rectangle")
-                .accessibilityLabel("Phone Rooms")
+                .accessibilityLabel("OpenRooms")
         }
         .menuBarExtraStyle(.window)
     }
