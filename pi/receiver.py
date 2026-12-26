@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import hashlib
 import hmac
 import logging
 import os
@@ -16,6 +17,7 @@ from aiohttp import web
 from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf
 
+import updates
 from admin import add_pages
 from display import Display
 from media import Devices, Peer, probe_hevc
@@ -29,6 +31,7 @@ class Room:
         self.display = display
         self.devices = devices
         self.speakerphone = None
+        self.updater = None
         self.attempts = deque()
         self.peer = None
         self.closing = False
@@ -36,6 +39,7 @@ class Room:
         self.changed = asyncio.Event()
         self.restart = asyncio.Event()
         self.maintenance = False
+        self.idle_since = time.monotonic()
         self.share_4k = False
         self.hevc = False
         self.window = None
@@ -141,6 +145,7 @@ class Room:
             self.hevc = False
         self.peer = None
         self.closing = False
+        self.idle_since = time.monotonic()
         self.rotate()
         self.changed.set()
 
@@ -185,7 +190,10 @@ async def serve(args):
     tls.load_cert_chain(args.cert, args.key)
     host = socket.gethostname().split('.')[0]
     install_url = os.getenv('INSTALL_URL', '')
-    display = Display(install_url or f'https://{host}.local:{args.port}/install')
+    leaf = Path(args.cert).read_text().split('-----END CERTIFICATE-----', 1)[0] + '-----END CERTIFICATE-----'
+    digest = hashlib.sha256(ssl.PEM_cert_to_DER_cert(leaf)).hexdigest().upper()
+    room_id = ' '.join(digest[i:i + 4] for i in range(0, 20, 4))
+    display = Display(install_url or f'https://{host}.local:{args.port}/install', room_id)
     display.offline(args.name)
     while not (address := address_for(args.interface)):
         if not display.poll():
@@ -206,6 +214,8 @@ async def serve(args):
             else:
                 logging.info('HEVC output: RGB')
     app = room.app()
+    if root := os.getenv('ROOMS_ROOT'):
+        room.updater = updates.Updater(room, Path(root))
     room.speakerphone = Speakerphone(Path(args.key).parent)
     add_pages(app, room, Path(args.key).parent, dict(
         NAME=args.name, INTERFACE=args.interface, CAMERA=args.camera, AUDIO=args.audio, SPEAKER=speaker,
@@ -215,6 +225,7 @@ async def serve(args):
     await web.TCPSite(server, address, args.port, ssl_context=tls).start()
     discovery = asyncio.create_task(room.announce(address, args.port))
     bluetooth = asyncio.create_task(room.speakerphone.monitor(room))
+    updater = asyncio.create_task(room.updater.monitor()) if room.updater else None
     next_check = time.monotonic() + 2
     try:
         while not room.restart.is_set() and display.poll():
@@ -229,6 +240,10 @@ async def serve(args):
             await room.tick()
             await asyncio.sleep(0.05)
     finally:
+        if updater:
+            updater.cancel()
+            with suppress(asyncio.CancelledError):
+                await updater
         discovery.cancel()
         bluetooth.cancel()
         with suppress(asyncio.CancelledError):

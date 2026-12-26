@@ -9,7 +9,9 @@ Environment=SDL_VIDEODRIVER=wayland,x11
 Environment=SDL_VIDEO_WAYLAND_ALLOW_LIBDECOR=0
 Environment=MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=1048576
 EnvironmentFile=%h/.config/rooms/room.env
-ExecStart=/usr/bin/python3 %h/.local/share/rooms/receiver.py --name ${NAME} --interface ${INTERFACE} --camera ${CAMERA} --camera-size ${CAMERA_SIZE} --audio ${AUDIO} --cert %h/.config/rooms/server.pem --key %h/.config/rooms/server.key
+Environment=ROOMS_ROOT=%h/.local/share/rooms
+ExecStartPre=/usr/bin/python3 %h/.local/share/rooms/activate.py
+ExecStart=/usr/bin/python3 %h/.local/share/rooms/current/receiver.py --name ${NAME} --interface ${INTERFACE} --camera ${CAMERA} --camera-size ${CAMERA_SIZE} --audio ${AUDIO} --cert %h/.config/rooms/server.pem --key %h/.config/rooms/server.key
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

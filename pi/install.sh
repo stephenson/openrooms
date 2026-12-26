@@ -75,16 +75,7 @@ elif [ ! -s "$cert" ] || [ ! -s "$key" ]; then
     exit 1
 fi
 chmod 600 "$key"
-subject=$(openssl x509 -in "$cert" -noout -subject_hash)
-if [ "$subject" = "$(openssl x509 -in "$cert" -noout -issuer_hash)" ] &&
-    openssl verify -check_ss_sig -CAfile "$cert" "$cert" >/dev/null 2>&1; then
-    echo "On each Mac, copy only $cert from the Pi, never server.key."
-    echo 'Run openssl x509 -in server.pem -noout -sha256 -fingerprint and compare with this Pi:'
-    openssl x509 -in "$cert" -noout -sha256 -fingerprint
-    echo 'Only if the fingerprints match, trust this certificate for this host:'
-    echo "security add-trusted-cert -r trustRoot -p ssl -s $host -k ~/Library/Keychains/login.keychain-db server.pem"
-fi
-echo "Check the connection on each Mac after startup: curl https://$host:8443/status"
+echo 'When the Mac app asks, compare the room ID with the one on the TV.'
 echo "Manage this room at https://$host:8443/admin"
 
 admin="$config/admin.key"
@@ -99,12 +90,23 @@ fi
 chmod 600 "$admin"
 
 install -d "$app" "$unit" "$(dirname "$autostart")"
-install -m 644 admin.py admin.html install.html display.py media.py receiver.py speakerphone.py wayland.py "$app"
-if [ -f VERSION ]; then
-    install -m 644 VERSION "$app"
-else
-    printf 'development\n' > "$app/VERSION"
+if [ -L "$app/rollback" ] || [ -L "$app/pending" ]; then
+    echo 'An update is starting. Wait for the receiver to finish before reinstalling.' >&2
+    exit 1
 fi
+slot=a
+if [ "$(readlink "$app/current" || true)" = a ]; then slot=b; fi
+install -d "$app/$slot"
+install -m 644 activate.py "$app"
+install -m 644 admin.py admin.html install.html display.py media.py receiver.py speakerphone.py updates.py wayland.py "$app/$slot"
+if [ -f VERSION ]; then
+    install -m 644 VERSION "$app/$slot"
+else
+    printf '0.0.0\n' > "$app/$slot/VERSION"
+fi
+rm -f "$app/pending" "$app/rollback" "$app/failed"
+ln -sfnT "$slot" "$app/current"
+ln -sfnT current/VERSION "$app/VERSION"
 install -m 644 rooms.service "$unit"
 systemctl --user daemon-reload
 start='systemctl --user import-environment WAYLAND_DISPLAY XDG_RUNTIME_DIR && systemctl --user restart rooms.service'

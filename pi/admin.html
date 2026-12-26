@@ -34,6 +34,16 @@ button[type=submit]{background:#171b1d;color:white;border-color:#171b1d}button[t
 #bluetooth small{margin:0;font-variant-numeric:tabular-nums}
 #nearby .pair{margin:14px 0 0;border-top:1px solid var(--line);padding-top:14px}
 #problem{color:#a53c00}
+#updates dl{display:grid;grid-template-columns:1fr auto;gap:7px;margin:0 0 18px;font-size:14px}
+#updates dt{color:#535f63}#updates dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#updates .pair{align-items:center;flex-wrap:wrap}
+#updates .auto{border-top:1px solid var(--line);margin-top:20px;padding-top:18px;justify-content:space-between}
+#automatic{appearance:none;flex:none;width:40px;height:24px;min-height:0;margin:0;padding:3px;border:0;border-radius:20px;background:#818a8d;cursor:pointer}
+#automatic:checked{background:#188744}#automatic:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
+#automatic:checked:before{margin-left:auto}#automatic:focus-visible{outline-offset:2px}
+#updates input[type=time]{min-width:0;appearance:none}
+#updates button{padding-inline:14px}#updates .primary{background:#171b1d;color:white;border-color:#171b1d}
+#updates .primary:hover:enabled{background:#374246}#updateMessage{color:#167338}#updateMessage.warning{color:#a53c00}
 select:disabled{background:#f2f4f4;color:#535f63;opacity:1}
 footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
 #notice:not(:empty){position:sticky;bottom:12px;background:#171b1d;color:white;padding:12px 18px;border-radius:12px;margin:18px auto 0;max-width:540px;text-align:center}
@@ -81,6 +91,16 @@ footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
   <section><div><h2>Mac app</h2><p>The QR code appears when the room is available.</p></div>
     <div><label>Installer page URL (optional)<input type="url" name="INSTALL_URL" placeholder="https://" maxlength="120"></label><small id="package"></small></div>
   </section>
+  <section id="updates" hidden><div><h2>Software updates</h2><p>Automatic updates wait until the room has been idle for one minute.</p><p id="updateMessage" role="status"></p></div>
+    <div>
+      <dl><dt>Installed version</dt><dd id="installed"></dd><dt>Latest version</dt><dd id="latest"></dd><dt>Last checked</dt><dd id="checked"></dd></dl>
+      <div class="pair"><button type="button" data-action="check">Check for updates</button><button type="button" class="primary" data-action="update">Install now</button></div>
+      <label class="pair auto">Automatic updates<input id="automatic" type="checkbox" role="switch"></label>
+      <div id="window" class="pair"><label>Start<input id="start" type="time"></label><label>End<input id="end" type="time"></label></div>
+      <small id="zone"></small>
+      <p><button type="button" data-action="schedule" hidden>Save schedule</button></p>
+    </div>
+  </section>
   <footer><button type="button" data-action="restart">Restart room</button><button type="submit">Save and restart</button></footer>
 </form>
 <div id="notice" role="status"></div>
@@ -89,6 +109,33 @@ footer{border-top:1px solid var(--line);padding-top:22px;flex-wrap:wrap}
 const $ = selector => document.querySelector(selector)
 const form = $('#settings')
 let key, saved, bluetooth, busy, pending, polling, statusError, scanMessage
+let updates, editingSchedule = false
+function renderUpdates() {
+  if (!updates) return
+  $('#updates').hidden = false
+  const {current, latest, checked, failed, available, running, schedule, timezone, error, verifying} = updates
+  $('#installed').textContent = current === '0.0.0' ? 'Pilot' : 'v' + current
+  $('#latest').textContent = latest ? 'v' + latest : 'Unknown'
+  const minutes = Math.max(0, Math.floor((Date.now()/1000 - checked)/60))
+  $('#checked').textContent = !checked ? 'Not yet' : minutes < 1 ? 'Just now' : minutes < 60 ? `${minutes} min ago` : new Date(checked*1000).toLocaleString()
+  if (!editingSchedule) {
+    $('#automatic').checked = schedule.enabled
+    $('#start').value = schedule.start
+    $('#end').value = schedule.end
+  }
+  $('#window').hidden = !$('#automatic').checked
+  $('#zone').textContent = $('#automatic').checked ? `Room time (${timezone}). The receiver restarts after installation.` : 'Only an administrator can install updates.'
+  $('[data-action=schedule]').hidden = !editingSchedule
+  const warning = error || (failed && (!latest || failed === latest) ? `v${failed} failed to start. The previous version was restored.` : '')
+  $('#updateMessage').classList.toggle('warning', !!warning)
+  $('#updateMessage').textContent = verifying ? 'Verifying update…' : pending === 'update' ? 'Preparing update…' : running || pending === 'check' ? 'Checking for updates…' : warning || (available ? 'Update available' : latest ? 'Up to date' : '')
+  for (const control of $('#updates').querySelectorAll('input,button')) control.disabled = !!pending || busy
+  $('[data-action=check]').disabled ||= running
+  $('[data-action=restart]').disabled ||= !!verifying
+  form.querySelector('button[type=submit]').disabled ||= editingSchedule || !!verifying
+  $('[data-action=update]').disabled ||= running || !available || editingSchedule || !!verifying
+}
+$('#updates').oninput = () => { editingSchedule = true; renderUpdates() }
 function notice(text) { $('#notice').textContent = text }
 async function request(action, data, timeout = 10000) {
   const response = await fetch('/admin/' + action, {
@@ -105,6 +152,8 @@ function availability(inUse) {
 }
 function show(info) {
   saved = info.settings
+  updates = info.updates
+  editingSchedule = false
   $('#title').textContent = saved.NAME
   $('#network').textContent = [location.hostname, saved.INTERFACE, info.signal].filter(Boolean).join(' · ')
   availability(info.busy)
@@ -156,8 +205,10 @@ function renderBluetooth() {
       select.value = option.dataset.wired
     }
   }
+  renderUpdates()
 }
 function setBluetooth(status) {
+  if (status.updates) updates = status.updates
   bluetooth = status
   statusError = ''
   availability(status.busy)
@@ -222,6 +273,7 @@ async function run(action, data = {}) {
   if (pending || busy) return
   const values = {...saved, ...Object.fromEntries(new FormData(form))}
   if (action === 'restart' && !confirm('Restart this room and discard unsaved changes?')) return
+  if (action === 'update' && !confirm('Install the latest update and restart this room? Unsaved changes will be lost.')) return
   pending = action
   polling = null
   const controls = form.querySelectorAll('input,select,button')
@@ -235,16 +287,33 @@ async function run(action, data = {}) {
       else setBluetooth(result)
       return
     }
-    notice('Contacting the room…')
-    await request(action, action === 'save' ? values : {})
-    if (action === 'save' || action === 'restart') {
+    notice('')
+    if (['schedule','check','update'].includes(action)) {
+      const schedule = {enabled: $('#automatic').checked, start: $('#start').value, end: $('#end').value}
+      const response = await request(action, action === 'schedule' ? schedule : {}, 110000)
+      if (response.status !== 202) {
+        updates = await response.json()
+        if (action === 'schedule') { editingSchedule = false; notice('Update schedule saved.') }
+        return
+      }
+    } else {
+      notice('Contacting the room…')
+      await request(action, action === 'save' ? values : {})
+    }
+    if (['save','restart','update'].includes(action)) {
       notice('Restarting the room…')
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 30; i++) {
         await new Promise(resolve => setTimeout(resolve, 1500))
         try {
           const info = await (await request('settings')).json()
+          if (action === 'update' && info.updates.verifying) {
+            notice('Verifying the update…')
+            continue
+          }
+          if (action === 'update' && info.updates.current === updates.current && info.updates.failed === updates.failed) continue
+          const rolledBack = action === 'update' && info.updates.current === updates.current
           show(info)
-          notice('Room restarted.')
+          notice(rolledBack ? 'Update failed. The previous version was restored.' : 'Room restarted.')
           return
         } catch {}
       }

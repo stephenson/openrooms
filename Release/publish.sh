@@ -12,7 +12,7 @@ if [[ -n $latest ]] && ! printf '%s\n' "$latest" "$tag" | sort -V -C -u; then
 fi
 
 cd dist
-mac="OpenRooms-macOS-$tag.zip"
+mac="OpenRooms-macOS-$tag.pkg"
 pi="OpenRooms-Pi-$tag.tar.gz"
 cp PhoneRooms-Pi/pi/PhoneRooms-Pi.tar.gz "$pi"
 cp PhoneRooms-Pi/install install
@@ -20,12 +20,8 @@ test -s install
 bash -n install
 [[ $(tar -xOf "$pi" pi/VERSION) == "$RELEASE_VERSION" ]]
 [[ $(cat PhoneRooms-Mac/VERSION) == "$RELEASE_VERSION" ]]
-(
-  cd PhoneRooms-Mac
-  files=(PhoneRooms.pkg gstreamer-*-universal.pkg INSTALL.md VERSION)
-  for file in "${files[@]}"; do test -s "$file"; done
-  python3 -m zipfile -c "../$mac" "${files[@]}"
-)
+cp PhoneRooms-Mac/PhoneRooms.pkg "$mac"
+test -s "$mac"
 sha256sum "$mac" "$pi" install > SHA256SUMS
 gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
   --title "OpenRooms $tag" --generate-notes "$mac" "$pi" install SHA256SUMS

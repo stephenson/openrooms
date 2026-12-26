@@ -1,23 +1,18 @@
 # Phone Rooms for Mac
 
-Use macOS 15 or later. Install the official [GStreamer 1.28.10 macOS runtime](https://gstreamer.freedesktop.org/data/pkg/osx/1.28.10/) on each Mac. Install the development package from the same page on the build machine as well. Both use `/Library/Frameworks/GStreamer.framework`. The Homebrew version lacks the required `nicesrc` plugin out of the box.
+Employees only need the [Mac installer](INSTALL.md) and macOS 15 or later. On the build machine only, install the official [GStreamer 1.28.10 macOS runtime and development packages](https://gstreamer.freedesktop.org/data/pkg/osx/1.28.10/). Both use `/Library/Frameworks/GStreamer.framework`.
 
 ## Build and install
 
-Use Xcode 26.1 or newer with XcodeGen (`brew install xcodegen`). Set `PHONE_ROOMS_TEAM_ID` to the Apple team ID before generating the project. Configure the [app and camera signing capabilities](Camera/README.md) first.
+Use Xcode 26.1 or newer with XcodeGen (`brew install xcodegen`). From the repository root, build the development package:
 
 ```sh
-cd mac
-xcodegen generate
-xcodebuild -project PhoneRooms.xcodeproj -scheme PhoneRooms -configuration Release -derivedDataPath build build
+./build.sh mac
 ```
 
-For compile checks only, append `CODE_SIGNING_ALLOWED=NO`. An unsigned build cannot activate the extension. For employee distribution, sign and notarize the app and driver before deployment. This pilot uses the external GStreamer runtime and disables library validation in the host so its plugins load. Use managed Macs with trusted plugins only.
+Use `dist/mac/PhoneRooms-Test.pkg` on a test Mac. The packaging step copies the required plug-ins and their linked libraries into the app, so the intermediate Xcode build alone is incomplete. The test package cannot activate the camera extension. Configure [Apple signing](Camera/README.md) and use the signed release workflow for distribution.
 
-1. Install the [Room Audio HAL plug-in](Audio/README.md). Installation restarts Core Audio. Check that your normal Mac speakers and microphone remain the system defaults.
-2. Copy `build/Build/Products/Release/Phone Rooms.app` to `/Applications`, open it and [approve the camera](Camera/README.md).
-3. Allow local network and microphone access. The app reads playback from an audio bridge that macOS treats as a microphone. Trust the office CA for the [room certificate](../README.md).
-4. Click the rectangles icon in the menu bar. Select the room or enter its certificate hostname and type the six-digit code. Choose a mode. If sharing, select the window or display in the macOS picker.
+Run `"/Applications/Phone Rooms.app/Contents/MacOS/Phone Rooms" --check-media` to check the embedded runtime. This prepares 1080p H.264 and 4K HEVC WebRTC offers with Opus and ICE candidates without capturing a screen or contacting a room. It does not measure sustained streaming performance.
 
 | Mode | TV | Room devices |
 | --- | --- | --- |

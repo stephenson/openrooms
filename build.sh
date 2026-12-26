@@ -8,7 +8,7 @@ case ${1:-} in
   pi)
     mkdir -p dist/pi
     sh -n pi/install.sh
-    files=(pi/install.sh pi/rooms.service pi/admin.html pi/install.html pi/{admin,display,media,receiver,speakerphone,wayland}.py)
+    files=(pi/install.sh pi/rooms.service pi/admin.html pi/install.html pi/{activate,admin,display,media,receiver,speakerphone,updates,wayland}.py)
     cp "${files[@]}" dist/pi/
     printf '%s\n' "$RELEASE_VERSION" > dist/pi/VERSION
     files+=(pi/VERSION)
@@ -28,13 +28,6 @@ cd mac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 version=${GITHUB_RUN_NUMBER:-1}
-runtime=gstreamer-1.0-1.28.10-universal.pkg
-if [[ -n ${RUNNER_TEMP:-} && -f $RUNNER_TEMP/$runtime ]]; then
-  cp "$RUNNER_TEMP/$runtime" "$out/$runtime"
-else
-  curl -fsSL --retry 3 "https://gstreamer.freedesktop.org/data/pkg/osx/1.28.10/$runtime" -o "$out/$runtime"
-fi
-(cd "$out" && echo "aefcfc170d13fdefc88823bfd0705da5e6cf7d9e99fd4c6f97145777aa3a67b9  $runtime" | shasum -a 256 -c -)
 
 if [[ $1 == mac-release ]]; then
   : "${PHONE_ROOMS_TEAM_ID:?}" "${APP_PROFILE_UUID:?}" "${CAMERA_PROFILE_UUID:?}"
@@ -60,15 +53,20 @@ camera="$app/Contents/Library/SystemExtensions/inc.phone.rooms.camera.systemexte
 driver="$root/Library/Audio/Plug-Ins/HAL/RoomAudio.driver"
 ditto 'build/Build/Products/Release/Phone Rooms.app' "$app"
 ditto Audio/build/RoomAudio.driver "$driver"
+python3 bundle-media.py "$app"
 if [[ $1 == mac ]]; then
   codesign --force --sign - "$camera"
   codesign --force --sign - "$app"
+else
+  codesign --force --options runtime --timestamp --preserve-metadata=entitlements --sign "$SIGN_IDENTITY" "$app"
 fi
+codesign --verify --deep --strict "$app"
 for bundle in "$app" "$camera" "$driver"; do
   codesign --verify --strict "$bundle"
   [[ $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$RELEASE_VERSION" ]]
   executable=$(plutil -extract CFBundleExecutable raw "$bundle/Contents/Info.plist")
-  lipo "$bundle/Contents/MacOS/$executable" -verify_arch arm64 x86_64
+  archs=$(lipo -archs "$bundle/Contents/MacOS/$executable")
+  [[ $archs == 'x86_64 arm64' || $archs == 'arm64 x86_64' ]]
 done
 
 pkgbuild --analyze --root "$root" "$work/components.plist"

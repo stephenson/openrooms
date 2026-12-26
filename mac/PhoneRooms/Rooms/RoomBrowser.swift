@@ -40,7 +40,7 @@ final class RoomBrowser: ObservableObject {
 
     func addManualRoom(_ input: String) async throws {
         let url = try RoomAddress.manualURL(from: input)
-        let status = try await RoomClient(baseURL: url).status()
+        let status = try await RoomClient(baseURL: url, interactive: true).status()
         manualRooms.removeAll { $0.address == .manual(url) }
         manualRooms.append(Room(name: status.name, busy: status.busy, address: .manual(url)))
         sortManualRooms()

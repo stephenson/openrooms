@@ -102,8 +102,27 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  mac-install:
+    name: Install on a clean Mac
+    needs: mac
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.version && 'PhoneRooms-Mac' || 'PhoneRooms-Mac-Test' }}
+      - name: Verify embedded media without a system runtime
+        run: |
+          test ! -e /Library/Frameworks/GStreamer.framework
+          sudo installer -pkg PhoneRooms*.pkg -target /
+          test ! -e /Library/Frameworks/GStreamer.framework
+          app='/Applications/Phone Rooms.app'
+          codesign --verify --deep --strict "$app"
+          codesign --verify --strict /Library/Audio/Plug-Ins/HAL/RoomAudio.driver
+          "$app/Contents/MacOS/Phone Rooms" --check-media
+
   publish:
-    needs: [receiver, mac]
+    needs: [receiver, mac-install]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.version != ''
     runs-on: ubuntu-latest
     permissions:
