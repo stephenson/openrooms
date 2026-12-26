@@ -18,7 +18,7 @@ from zeroconf import ServiceInfo
 from zeroconf.asyncio import AsyncZeroconf
 
 import updates
-from admin import add_pages
+from admin import SENTRY_DSN, add_pages
 from display import Display
 from media import Devices, Peer, probe_hevc
 from speakerphone import Speakerphone
@@ -43,8 +43,7 @@ def error_report(event, hint):
 
 
 def start_reporting():
-    dsn = os.getenv('OPENROOMS_SENTRY_DSN')
-    if not dsn:
+    if os.getenv('SHARE_ERROR_REPORTS') != 'yes' or not SENTRY_DSN:
         return
     try:
         import sentry_sdk
@@ -54,7 +53,7 @@ def start_reporting():
 
         version_file = Path(__file__).with_name('VERSION')
         version = version_file.read_text().strip() if version_file.exists() else 'dev'
-        sentry_sdk.init(dsn=dsn, release=f'openrooms-pi@{version}', default_integrations=False,
+        sentry_sdk.init(dsn=SENTRY_DSN, release=f'openrooms-pi@{version}', default_integrations=False,
                         integrations=[AtexitIntegration(), ExcepthookIntegration(), LoggingIntegration(level=None)],
                         include_local_variables=False, include_source_context=False, send_default_pii=False,
                         auto_session_tracking=False, before_send=error_report)

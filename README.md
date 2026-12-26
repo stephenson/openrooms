@@ -135,12 +135,14 @@ The Pi samples incoming packet loss on each heartbeat. At 1.5%, 4% and 8% loss, 
 
 ## Optional Sentry error reports
 
-Reporting is off by default. Each Mac and Pi sends reports only to the Sentry project you configure on that device. You can use a self-hosted Sentry server. Use the project's public HTTPS DSN, never an API token.
+Reporting is off by default on each device. Turn **Help improve OpenRooms by sharing error reports** on or off in the Mac menu or in **Room settings → Error reports** on the Pi. The Mac applies the change immediately. On the Pi, choose **Save and restart** while the room is idle. Your Mac preference does not change the room's setting.
+
+The switch is unavailable without a Sentry project. This build has no shared destination yet. To configure your own project, including a self-hosted one, use its public HTTPS DSN, never an API token. Setting a DSN alone does not enable reporting.
 
 The Mac app reports crashes and connection, media and camera activation failures. The receiver reports unhandled Python exceptions, logged exceptions, media errors and failed update attempts. Reports can include the OpenRooms version, error type, operation, numeric codes, stack frames and binary identifiers. The server can see the sender's IP address. OpenRooms does not attach meeting media, screenshots, room names, pairing codes, request bodies or raw logs. The camera extension and audio driver do not run Sentry.
 
-- Mac: quit OpenRooms, run `defaults write dk.stephenson.openrooms SentryDSN -string 'YOUR_HTTPS_DSN'` and reopen the app. To turn it off, quit, run `defaults delete dk.stephenson.openrooms SentryDSN` and reopen.
-- Pi: the installer includes `python3-sentry-sdk`. If you upgraded through automatic updates, install it with `sudo apt-get install python3-sentry-sdk`. Run `systemctl --user edit rooms.service` and add the following lines. Remove them to turn reporting off. Restart with `systemctl --user restart rooms.service` while the room is idle.
+- Mac: quit OpenRooms, run `defaults write dk.stephenson.openrooms SentryDSN -string 'YOUR_HTTPS_DSN'` and reopen the app.
+- Pi: the installer includes `python3-sentry-sdk`. If you upgraded through automatic updates, install it with `sudo apt-get install python3-sentry-sdk`. Run `systemctl --user edit rooms.service` and add the following lines. Restart with `systemctl --user restart rooms.service` while the room is idle.
 
 ```ini
 [Service]

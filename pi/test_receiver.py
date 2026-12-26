@@ -39,7 +39,7 @@ class Capture(Transport):
 
 receiver.start_reporting()
 assert not sentry_sdk.is_initialized()
-os.environ['OPENROOMS_SENTRY_DSN'] = 'https://public@example.invalid/1'
+os.environ['SHARE_ERROR_REPORTS'] = 'yes'
 receiver.start_reporting()
 sentry_sdk.get_client().transport = Capture()
 secret = 'private-room.local:8443/session?code=135791'
@@ -50,7 +50,8 @@ try:
 except RuntimeError:
     logging.exception('Unexpected failure: %s', secret)
 '''], cwd=Path(__file__).parent, capture_output=True, text=True, check=True,
-        env={**os.environ, 'OPENROOMS_SENTRY_DSN': '', 'PYGAME_HIDE_SUPPORT_PROMPT': '1'})
+        env={**os.environ, 'OPENROOMS_SENTRY_DSN': 'https://public@example.invalid/1',
+             'SHARE_ERROR_REPORTS': 'no', 'PYGAME_HIDE_SUPPORT_PROMPT': '1'})
     assert 'private-room' not in result.stdout and '135791' not in result.stdout
     media, failure = map(json.loads, result.stdout.splitlines())
     assert media['message'] == 'Room media failed'
@@ -190,7 +191,8 @@ async def test_admin(receiver, tmp_path):
     assert (await client.post('/admin/restart', json={}, headers={'Authorization': 'Bearer ' + room.code})).status == 401
     data = await (await client.get('/admin/settings', headers=headers)).json()
     values = data['settings']
-    for bad in [dict(NAME='Oslo\nNAME=Other'), dict(NAME='--help'), dict(CAMERA='/etc/passwd'),
+    assert values['SHARE_ERROR_REPORTS'] == 'no'
+    for bad in [dict(SHARE_ERROR_REPORTS='true'), dict(NAME='Oslo\nNAME=Other'), dict(NAME='--help'), dict(CAMERA='/etc/passwd'),
                 dict(INSTALL_URL='http://example.org'), dict(SHARE_4K='maybe')]:
         assert (await client.post('/admin/save', headers=headers, json=values | bad)).status == 400
     assert not room.restart.is_set()
@@ -199,6 +201,7 @@ async def test_admin(receiver, tmp_path):
     assert room.restart.is_set()
     assert 'NAME="Oslo West"' in (tmp_path / 'room.env').read_text()
     assert 'SHARE_4K="yes"' in (tmp_path / 'room.env').read_text()
+    assert 'SHARE_ERROR_REPORTS="no"' in (tmp_path / 'room.env').read_text()
 
 
 @pytest.mark.asyncio

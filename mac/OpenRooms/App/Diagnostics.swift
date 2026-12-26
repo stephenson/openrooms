@@ -2,10 +2,14 @@ import Foundation
 import Sentry
 
 enum Diagnostics {
+    static let dsn = UserDefaults.standard.string(forKey: "SentryDSN") ?? ""
+
     static func start() {
         let info = Bundle.main.infoDictionary
-        guard let dsn = UserDefaults.standard.string(forKey: "SentryDSN"),
-              !dsn.isEmpty else { return }
+        guard UserDefaults.standard.bool(forKey: "ShareErrorReports"), !dsn.isEmpty else {
+            if SentrySDK.isEnabled { SentrySDK.close() }
+            return
+        }
         SentrySDK.start { options in
             options.dsn = dsn
             options.releaseName = "openrooms-mac@" + (info?["CFBundleShortVersionString"] as? String ?? "dev")
@@ -20,6 +24,7 @@ enum Diagnostics {
             options.enableAutoBreadcrumbTracking = false
             options.maxBreadcrumbs = 0
             options.beforeSend = { event in
+                guard UserDefaults.standard.bool(forKey: "ShareErrorReports") else { return nil }
                 event.user = nil
                 event.serverName = nil
                 event.request = nil
