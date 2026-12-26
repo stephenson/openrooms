@@ -54,9 +54,9 @@ static Device gDevices[2] = {
         .device = kObjectID_Room,
         .input = kObjectID_RoomInput,
         .output = kObjectID_RoomOutput,
-        .name = CFSTR("OpenRooms Audio"),
-        .inputName = CFSTR("OpenRooms Audio Microphone"),
-        .outputName = CFSTR("OpenRooms Audio Speaker"),
+        .name = CFSTR("Rooms Audio"),
+        .inputName = CFSTR("Rooms Audio Microphone"),
+        .outputName = CFSTR("Rooms Audio Speaker"),
         .uid = CFSTR("dk.stephenson.openrooms.audio"),
         .modelUID = CFSTR("dk.stephenson.openrooms.audio.model"),
         .hidden = false,
@@ -68,9 +68,9 @@ static Device gDevices[2] = {
         .device = kObjectID_Bridge,
         .input = kObjectID_BridgeInput,
         .output = kObjectID_BridgeOutput,
-        .name = CFSTR("OpenRooms Audio Bridge"),
-        .inputName = CFSTR("OpenRooms Audio Bridge Input"),
-        .outputName = CFSTR("OpenRooms Audio Bridge Output"),
+        .name = CFSTR("Rooms Audio Bridge"),
+        .inputName = CFSTR("Rooms Audio Bridge Input"),
+        .outputName = CFSTR("Rooms Audio Bridge Output"),
         .uid = CFSTR("dk.stephenson.openrooms.bridge"),
         .modelUID = CFSTR("dk.stephenson.openrooms.bridge.model"),
         .hidden = true,
@@ -204,7 +204,7 @@ static OSStatus PlugInProperty(const AudioObjectPropertyAddress *address, UInt32
         case kAudioObjectPropertyOwner:
             return ReplyU32(kAudioObjectUnknown, inSize, outSize, outData);
         case kAudioObjectPropertyManufacturer:
-            return ReplyString(CFSTR("OpenRooms"), inSize, outSize, outData);
+            return ReplyString(CFSTR("Rooms"), inSize, outSize, outData);
         case kAudioObjectPropertyOwnedObjects:
         case kAudioPlugInPropertyDeviceList:
             return ReplyIDs(devices, 2, inSize, outSize, outData);
@@ -238,7 +238,7 @@ static OSStatus DeviceProperty(Device *device, const AudioObjectPropertyAddress 
         case kAudioObjectPropertyName:
             return ReplyString(device->name, inSize, outSize, outData);
         case kAudioObjectPropertyManufacturer:
-            return ReplyString(CFSTR("OpenRooms"), inSize, outSize, outData);
+            return ReplyString(CFSTR("Rooms"), inSize, outSize, outData);
         case kAudioObjectPropertyOwnedObjects:
         case kAudioDevicePropertyStreams: {
             AudioObjectID streams[2];

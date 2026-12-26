@@ -20,7 +20,7 @@ struct MenuView: View {
             HStack(spacing: 8) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable().frame(width: 34, height: 34)
-                Text("OpenRooms").font(.headline)
+                Text("Rooms").font(.headline)
                 Spacer()
                 if (selectedRoom ?? session.room) != nil && session.phase != .live {
                     Button("Change room") {

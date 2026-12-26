@@ -37,7 +37,7 @@ struct OpenRoomsApp: App {
                 .environmentObject(session)
         } label: {
             Image(systemName: session.phase == .live ? "rectangle.inset.filled.on.rectangle" : "rectangle.on.rectangle")
-                .accessibilityLabel("OpenRooms")
+                .accessibilityLabel("Rooms")
         }
         .menuBarExtraStyle(.window)
     }

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Room settings · OpenRooms</title>
+<title>Room settings · Rooms</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#0b1034;background:#f4f6fc;font:15px/1.5 Inter,system-ui,sans-serif;--line:#dfe4ef}
@@ -54,7 +54,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;flex-wrap:wrap}
 [hidden]{display:none}
 @media(max-width:680px){section{grid-template-columns:minmax(0,1fr);gap:14px}nav,main,.group,#login{padding-inline:16px}input,select{font-size:16px}button{padding-inline:12px}h1{font-size:28px}.quality{display:grid;grid-template-columns:minmax(0,1fr)}nav{gap:8px}footer button{flex:auto}}
 </style>
-<header><nav><b>OpenRooms</b><button type="button" id="logout" hidden>Sign out</button></nav></header>
+<header><nav><b>Rooms</b><button type="button" id="logout" hidden>Sign out</button></nav></header>
 <main>
 <form id="login" method="post">
   <h1>Room settings</h1>
@@ -66,7 +66,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;flex-wrap:wrap}
   <div class="row"><div><h1 id="title"></h1><p id="network"></p></div><span id="state"></span></div>
   <p id="busy" role="status" hidden>Wait until the meeting ends to apply changes or test devices.</p>
   <div class="group">
-  <section><div><h2>Room name</h2><p>Shown on the TV and in OpenRooms.</p></div>
+  <section><div><h2>Room name</h2><p>Shown on the TV and in the Mac app.</p></div>
     <input aria-label="Room name" name="NAME" maxlength="63" required>
   </section>
   <section id="bluetooth"><div><h2>Bluetooth</h2><p id="hint"></p></div>

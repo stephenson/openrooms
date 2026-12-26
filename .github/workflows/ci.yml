@@ -126,12 +126,13 @@ jobs:
           sudo installer -pkg OpenRooms*.pkg -target /
           test ! -e /Library/Frameworks/GStreamer.framework
           app='/Applications/OpenRooms.app'
+          swift -e 'import Foundation; precondition(FileManager.default.displayName(atPath: "/Applications/OpenRooms.app") == "Rooms")'
           test -s appcast.xml
           test -n "$(plutil -extract SUPublicEDKey raw "$app/Contents/Info.plist")"
           grep -Fq "<sparkle:version>$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")</sparkle:version>" appcast.xml
           codesign --verify --deep --strict "$app"
           codesign --verify --strict /Library/Audio/Plug-Ins/HAL/RoomAudio.driver
-          "$app/Contents/MacOS/OpenRooms" --check-media
+          "$app/Contents/MacOS/Rooms" --check-media
       - name: Check Developer ID signatures and version
         if: inputs.version
         run: |

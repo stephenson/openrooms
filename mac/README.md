@@ -1,4 +1,4 @@
-# OpenRooms for Mac
+# Rooms for Mac
 
 Employees only need the [Mac installer](INSTALL.md) and macOS 15 or later. On the build machine only, install the official [GStreamer 1.28.10 macOS runtime and development packages](https://gstreamer.freedesktop.org/data/pkg/osx/1.28.10/). Both use `/Library/Frameworks/GStreamer.framework`.
 
@@ -12,7 +12,7 @@ Use Xcode 26.1 or newer with XcodeGen (`brew install xcodegen`). From the reposi
 
 Use `dist/mac/OpenRooms-Test.pkg` on a test Mac. The packaging step copies the required plug-ins and their linked libraries into the app, so the intermediate Xcode build alone is incomplete. The test package cannot activate the camera extension. Configure [Apple signing](Camera/README.md) and use the signed release workflow for distribution.
 
-Run `"/Applications/OpenRooms.app/Contents/MacOS/OpenRooms" --check-media` to check the embedded runtime. This prepares 1080p H.264 and 4K HEVC WebRTC offers with Opus and ICE candidates without capturing a screen or contacting a room. It does not measure sustained streaming performance.
+Run `"/Applications/OpenRooms.app/Contents/MacOS/Rooms" --check-media` to check the embedded runtime. This prepares 1080p H.264 and 4K HEVC WebRTC offers with Opus and ICE candidates without capturing a screen or contacting a room. It does not measure sustained streaming performance.
 
 | Mode | TV | Room devices |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Run `"/Applications/OpenRooms.app/Contents/MacOS/OpenRooms" --check-media` to ch
 | Devices only | Connection status | Camera, mic and speaker |
 | Conference | Selected window or display | Camera, mic and speaker |
 
-Select **OpenRooms Camera** and **OpenRooms Audio** as both microphone and speaker in the meeting app. Stop sharing or disconnect from the menu bar to release the room. The meeting itself is independent of the room session. If you restart Core Audio, reconnect before using the room again.
+Select **Rooms Camera** and **Rooms Audio** as both microphone and speaker in the meeting app. Stop sharing or disconnect from the menu bar to release the room. The meeting itself is independent of the room session. If you restart Core Audio, reconnect before using the room again.
 
 ## GitHub signing setup
 

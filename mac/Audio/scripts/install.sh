@@ -15,12 +15,12 @@ sudo chown -R root:wheel "$destination"
 sudo killall -9 coreaudiod 2>/dev/null || true
 
 for _ in {1..20}; do
-  if system_profiler SPAudioDataType 2>/dev/null | grep -q "OpenRooms Audio:"; then
-    echo "OpenRooms Audio installed"
+  if system_profiler SPAudioDataType 2>/dev/null | grep -q "Rooms Audio:"; then
+    echo "Rooms Audio installed"
     exit 0
   fi
   sleep 1
 done
 
-echo "OpenRooms Audio did not appear after restarting Core Audio" >&2
+echo "Rooms Audio did not appear after restarting Core Audio" >&2
 exit 1

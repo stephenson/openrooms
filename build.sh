@@ -119,10 +119,10 @@ if [[ -n $seed ]]; then
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>OpenRooms</title>
+    <title>Rooms</title>
     <sparkle:bundleIdentifier>dk.stephenson.openrooms</sparkle:bundleIdentifier>
     <item>
-      <title>OpenRooms $RELEASE_VERSION</title>
+      <title>Rooms $RELEASE_VERSION</title>
       <description>Quit your meeting apps before installing. Restart your Mac after installation to load the updated audio driver.</description>
       <sparkle:version>$version</sparkle:version>
       <sparkle:shortVersionString>$RELEASE_VERSION</sparkle:shortVersionString>

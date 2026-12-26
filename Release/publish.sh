@@ -10,7 +10,7 @@ if [[ -n $latest ]] && ! printf '%s\n' "$latest" "$tag" | sort -V -C -u; then
   echo "Choose a version newer than $latest." >&2
   exit 1
 fi
-drafts=".[] | select(.draft and (.tag_name == \"$tag\" or .name == \"OpenRooms $tag\")) | .id"
+drafts=".[] | select(.draft and (.tag_name == \"$tag\" or .name == \"Rooms $tag\")) | .id"
 id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "$drafts")
 if [[ -n $id ]]; then
   echo "Delete the incomplete draft for $tag before retrying." >&2
@@ -33,7 +33,7 @@ grep -Fq "url=\"https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$ma
 files=("$mac" "$pi" install appcast.xml)
 sha256sum "${files[@]}" > SHA256SUMS
 gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
-  --title "OpenRooms $tag" --generate-notes "${files[@]}" SHA256SUMS
+  --title "Rooms $tag" --generate-notes "${files[@]}" SHA256SUMS
 id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "$drafts")
 [[ $id =~ ^[0-9]+$ ]]
 sha256sum "${files[@]}" SHA256SUMS | awk '{print $2, "sha256:" $1}' | sort > expected

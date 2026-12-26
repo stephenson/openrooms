@@ -48,11 +48,11 @@ targets:
         SURequireFeedBundleIdentifier: true
         NSBonjourServices:
           - _openrooms._tcp
-        NSLocalNetworkUsageDescription: OpenRooms finds meeting rooms on the office network.
-        NSMicrophoneUsageDescription: OpenRooms carries call audio between your video call app and the room.
-        NSAudioCaptureUsageDescription: OpenRooms sends your video call audio to the room speakers.
-        NSCameraUsageDescription: OpenRooms shows the room camera to your video call app.
-        NSSystemExtensionUsageDescription: OpenRooms installs a camera so your video call app can use the room camera.
+        NSLocalNetworkUsageDescription: Rooms finds meeting rooms on the office network.
+        NSMicrophoneUsageDescription: Rooms carries call audio between your video call app and the room.
+        NSAudioCaptureUsageDescription: Rooms sends your video call audio to the room speakers.
+        NSCameraUsageDescription: Rooms shows the room camera to your video call app.
+        NSSystemExtensionUsageDescription: Rooms installs a camera so your video call app can use the room camera.
     entitlements:
       path: OpenRooms/OpenRooms.entitlements
       properties:
@@ -63,7 +63,8 @@ targets:
         com.apple.security.device.camera: true
     settings:
       base:
-        PRODUCT_NAME: OpenRooms
+        PRODUCT_NAME: Rooms
+        WRAPPER_NAME: OpenRooms.app
         PRODUCT_BUNDLE_IDENTIFIER: dk.stephenson.openrooms
         PROVISIONING_PROFILE_SPECIFIER: $(ROOM_APP_PROFILE)
         SWIFT_VERSION: "5.0"

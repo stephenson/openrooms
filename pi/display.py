@@ -40,7 +40,7 @@ class Display:
 
     def header(self, name, status, color, message):
         self.canvas.blit(self.background, (0, 0))
-        self.label('OpenRooms', 243, 98, 40, weight='SemiBold')
+        self.label('Rooms', 193, 98, 40, weight='SemiBold')
         width = font(34, 'Medium').size(status)[0]
         pg.draw.circle(self.canvas, color, (1762 - width, 98), 10)
         self.label(status, 1792 - width // 2, 98, 34)
@@ -54,7 +54,7 @@ class Display:
         pg.display.flip()
 
     def idle(self, name, code):
-        self.header(name, 'Available', GREEN, 'Choose this room in OpenRooms on your Mac and enter the code.')
+        self.header(name, 'Available', GREEN, 'In the Rooms app on your Mac, choose this room and enter the code.')
         for i, digit in enumerate(code):
             self.label(digit, 443 + i * 110 + (64 if i >= 3 else 0), 720, 164, '#84f6ff', 'SemiBold')
         self.label(f'Room ID: {self.room_id}', 750, 876, 36, MUTED, limit=770)
@@ -74,7 +74,7 @@ class Display:
         self.show()
 
     def updating(self, name):
-        self.header(name, 'Restarting', AMBER, 'Updating OpenRooms…')
+        self.header(name, 'Restarting', AMBER, 'Updating Rooms…')
         self.show()
 
     def offline(self, name):

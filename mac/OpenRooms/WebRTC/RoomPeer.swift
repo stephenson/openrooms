@@ -84,7 +84,7 @@ final class RoomPeer: @unchecked Sendable {
 
     static func initialize() throws {
         guard let plugins = Bundle.main.builtInPlugInsURL?.path else {
-            throw RoomPeerError.media("The app is missing its media plug-ins. Reinstall OpenRooms.")
+            throw RoomPeerError.media("The app is missing its media plug-ins. Reinstall Rooms.")
         }
         setenv("GST_PLUGIN_SYSTEM_PATH_1_0", plugins, 1)
         setenv("GST_PLUGIN_PATH_1_0", "", 1)
